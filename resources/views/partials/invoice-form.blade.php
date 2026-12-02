@@ -22,13 +22,13 @@
                         @endif
                         <div class="flex items-end gap-2">
                             <div class="min-w-0 flex-1">
-                                <x-ui.input wire:model="lines.{{ $index }}.description" :label="__('Description')" maxlength="255" />
+                                <x-ui.input wire:model="lines.{{ $index }}.description" printed :label="__('Description')" maxlength="255" />
                             </div>
                             @if (count($lines) > 1)
                                 <x-ui.button size="sm" variant="ghost" wire:click="removeLine({{ $index }})">{{ __('Remove') }}</x-ui.button>
                             @endif
                         </div>
-                        <x-ui.input wire:model="lines.{{ $index }}.details" :label="__('More details')" maxlength="255" :description="__('Optional second line, such as the period or speed.')" />
+                        <x-ui.input wire:model="lines.{{ $index }}.details" printed :label="__('More details')" maxlength="255" :description="__('Optional second line, such as the period or speed.')" />
                         <div @class(['grid grid-cols-1 gap-3', 'sm:grid-cols-4' => $this->reissuing_invoice_id, 'sm:grid-cols-2' => ! $this->reissuing_invoice_id])>
                             <x-ui.input wire:model.live.blur="lines.{{ $index }}.quantity" inputmode="decimal" :label="__('Quantity')" />
                             <x-ui.input wire:model.live.blur="lines.{{ $index }}.unit_price" inputmode="decimal" :label="__('Unit price')" />

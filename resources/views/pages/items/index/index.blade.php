@@ -70,7 +70,7 @@
         <form wire:submit="save" class="grid grid-cols-1 gap-5">
             <x-ui.heading size="lg">{{ $editingId ? __('Edit item') : __('Add item') }}</x-ui.heading>
 
-            <x-ui.input wire:model="name" :label="__('Name')" maxlength="100" required autocomplete="off" />
+            <x-ui.input wire:model="name" printed :label="__('Name')" maxlength="100" required autocomplete="off" />
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-ui.select wire:model.live="type" :label="__('Type')" :options="$this->typeOptions" :disabled="$this->kindLocked" required />
@@ -98,7 +98,7 @@
                 @endif
             </div>
 
-            <x-ui.textarea wire:model="description" :label="__('Description')" :description="__('Printed under the line on the invoice.')" maxlength="255" rows="2" />
+            <x-ui.textarea wire:model="description" printed :label="__('Description')" :description="__('Printed under the line on the invoice.')" maxlength="255" rows="2" />
 
             <x-ui.switch wire:model="taxable" :label="__('Taxed')" :description="__('Tax is added to this item on invoices.')" />
             <x-ui.switch wire:model="active" :label="__('Active')" :description="__('Inactive items are hidden from pickers but stay on old invoices and services.')" />
