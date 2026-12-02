@@ -10,6 +10,6 @@
 
 - [ ] `php artisan test --compact` and `vendor/bin/pint --dirty` pass
 - [ ] No passwords, secrets, internal IPs or customer data in the code, tests or this description
-- [ ] New UI text goes through `__()` and has an entry in every language file (`lang/hi.json`, `lang/bn.json`)
+- [ ] New UI text goes through `__()` and has an entry in every language file (`lang/hi.json`, `lang/bn.json`, `lang/pt_BR.json`)
 - [ ] A change to what FreeRADIUS reads or does has a case in `deploy/tests/radius_policy_tests.sh`
 - [ ] A change to the installer has a test in `deploy/tests/installer/test_install_sh.sh`

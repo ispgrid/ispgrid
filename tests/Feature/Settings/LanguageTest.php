@@ -25,9 +25,9 @@ it('shows the panel in the app language when the staff member has none', functio
 
     $this->actingAs(User::factory()->create(['locale' => null]))
         ->get(route('dashboard'))
-        ->assertSee("<html lang=\"{$locale}\">", false)
+        ->assertSee('<html lang="'.str_replace('_', '-', $locale).'">', false)
         ->assertSee(trans('Dashboard', [], $locale));
-})->with(['hi', 'bn']);
+})->with(['hi', 'bn', 'pt_BR']);
 
 it('lets the staff member\'s own language win over the app language', function () {
     AppSetting::put('locale', 'hi');

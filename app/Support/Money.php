@@ -5,8 +5,8 @@ namespace App\Support;
 use App\Models\AppSetting;
 
 /**
- * Formats an amount the way the app settings say: currency symbol, decimals, Indian (12,34,567) or
- * international (1,234,567) grouping. One setting read per page, not per amount.
+ * Formats an amount the way the app settings say: currency symbol, decimals, Indian (12,34,567), international
+ * (1,234,567.00) or dot (1.234.567,00, as in Brazil and Indonesia) grouping. One setting read per page, not per amount.
  */
 final class Money
 {
@@ -33,9 +33,11 @@ final class Money
         if ($this->grouping === 'indian' && strlen($whole) > 3) {
             $whole = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', substr($whole, 0, -3)).','.substr($whole, -3);
         } else {
-            $whole = (string) preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', $whole);
+            $whole = (string) preg_replace('/\B(?=(\d{3})+(?!\d))/', $this->grouping === 'dot' ? '.' : ',', $whole);
         }
 
-        return ((float) $amount < 0 ? '-' : '').$this->symbol.$whole.($fraction === null ? '' : '.'.$fraction);
+        $point = $this->grouping === 'dot' ? ',' : '.';
+
+        return ((float) $amount < 0 ? '-' : '').$this->symbol.$whole.($fraction === null ? '' : $point.$fraction);
     }
 }

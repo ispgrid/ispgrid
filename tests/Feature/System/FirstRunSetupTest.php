@@ -115,6 +115,30 @@ it('sets Bangladesh up with taka, 5% VAT, bKash and Nagad, and only mentions Ben
         ->and(PaymentMethod::query()->where('name', 'bKash')->count())->toBe(1);
 });
 
+it('sets Brazil up with reais in dot grouping, Pix and Boleto, and only mentions Portuguese', function () {
+    Livewire::test('pages::system.setup')
+        ->set('country', 'BR')
+        ->assertSet('locale', 'en')
+        ->assertSee('The panel is also available in Português (Brasil).')
+        ->assertSee('Invoices and receipts print in English.')
+        ->assertDontSee('letters do not print')
+        ->assertSet('currency_code', 'BRL')
+        ->assertSet('currency_symbol', 'R$')
+        ->assertSet('number_grouping', 'dot')
+        ->assertSet('tax_id_label', 'CNPJ')
+        ->assertSet('tax_rate', '')
+        ->call('saveRegion')
+        ->assertHasNoErrors();
+
+    $active = fn (string $name): bool => PaymentMethod::query()->where('name', $name)->sole()->active;
+
+    expect(AppSetting::valueOf('number_grouping'))->toBe('dot')
+        ->and(BillingSettings::current()->taxSetup)->toBe('none')
+        ->and($active('Pix'))->toBeTrue()
+        ->and($active('Boleto'))->toBeTrue()
+        ->and($active('UPI'))->toBeFalse();
+});
+
 it('saves no tax when the rate is left empty', function () {
     Livewire::test('pages::system.setup')
         ->set('country', 'BD')

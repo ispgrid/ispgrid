@@ -93,6 +93,7 @@ return [
         'en' => 'English',
         'hi' => 'हिन्दी',
         'bn' => 'বাংলা',
+        'pt_BR' => 'Português (Brasil)',
     ],
 
     /*
