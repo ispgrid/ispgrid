@@ -96,6 +96,7 @@ return [
         'pt_BR' => 'Português (Brasil)',
         'id' => 'Bahasa Indonesia',
         'ur' => 'اردو',
+        'ar' => 'العربية',
     ],
 
     /*
@@ -103,7 +104,7 @@ return [
     | classes (ms-, pe-, start-, text-end) so the layout mirrors.
     */
 
-    'rtl_locales' => ['ur'],
+    'rtl_locales' => ['ur', 'ar'],
 
     /*
     |--------------------------------------------------------------------------

@@ -49,6 +49,14 @@ final readonly class CountryDefaults
         'UG' => ['+256', 9, 9, 'd/m/Y', 'TIN', ''],
         'TZ' => ['+255', 9, 9, 'd/m/Y', 'TIN', ''],
         'EG' => ['+20', 10, 10, 'd/m/Y', 'Tax ID', ''],
+        'IQ' => ['+964', 10, 10, 'd/m/Y', 'Tax ID', ''],
+        'JO' => ['+962', 9, 9, 'd/m/Y', 'Tax number', ''],
+        'LB' => ['+961', 7, 8, 'd/m/Y', 'VAT number', ''],
+        'LY' => ['+218', 9, 9, 'd/m/Y', 'Tax ID', ''],
+        'YE' => ['+967', 9, 9, 'd/m/Y', 'Tax ID', ''],
+        'MA' => ['+212', 9, 9, 'd/m/Y', 'ICE', ''],
+        'DZ' => ['+213', 9, 9, 'd/m/Y', 'NIF', ''],
+        'TN' => ['+216', 8, 8, 'd/m/Y', 'Tax ID', ''],
         'ID' => ['+62', 9, 12, 'd/m/Y', 'NPWP', ''],
         'MY' => ['+60', 9, 10, 'd/m/Y', 'SST number', ''],
         'SG' => ['+65', 8, 8, 'd/m/Y', 'GST number', ''],
@@ -67,7 +75,11 @@ final readonly class CountryDefaults
     private const DOT_GROUPING = ['BR', 'ID'];
 
     /** The country's own language, when the panel has it. The setup page mentions it but never switches to it. */
-    private const LANGUAGES = ['IN' => 'hi', 'BD' => 'bn', 'BR' => 'pt_BR', 'ID' => 'id', 'PK' => 'ur'];
+    private const LANGUAGES = [
+        'IN' => 'hi', 'BD' => 'bn', 'BR' => 'pt_BR', 'ID' => 'id', 'PK' => 'ur',
+        'SA' => 'ar', 'AE' => 'ar', 'QA' => 'ar', 'OM' => 'ar', 'KW' => 'ar', 'BH' => 'ar', 'EG' => 'ar', 'IQ' => 'ar',
+        'JO' => 'ar', 'LB' => 'ar', 'LY' => 'ar', 'YE' => 'ar', 'MA' => 'ar', 'DZ' => 'ar', 'TN' => 'ar',
+    ];
 
     /** Symbols that replace the intl one: the invoice PDF font has no taka sign, and Tk is how bills write it. */
     private const SYMBOLS = ['BD' => 'Tk'];
@@ -78,11 +90,17 @@ final readonly class CountryDefaults
     /**
      * The one tax ISP bills carry (name and rate in %), for countries where it is known: Bangladesh charges VAT at the
      * reduced 5% on internet service, Indonesia charges PPN at 12% on a base of 11/12 of the price, which is 11% of
-     * the price, and Pakistan's provinces charge sales tax on internet at 19.5%. India has its own GST step.
+     * the price, and Pakistan's provinces charge sales tax on internet at 19.5%. Arab countries with a VAT or sales
+     * tax get its standard rate; Iraq's 20% telecom tax is left out while its courts and ministries disagree on it.
+     * India has its own GST step.
      *
      * @var array<string, array{0: string, 1: string}>
      */
-    private const TAXES = ['BD' => ['VAT', '5'], 'ID' => ['PPN', '11'], 'PK' => ['Sales tax', '19.5']];
+    private const TAXES = [
+        'BD' => ['VAT', '5'], 'ID' => ['PPN', '11'], 'PK' => ['Sales tax', '19.5'],
+        'SA' => ['VAT', '15'], 'AE' => ['VAT', '5'], 'OM' => ['VAT', '5'], 'BH' => ['VAT', '10'], 'EG' => ['VAT', '14'],
+        'JO' => ['Sales tax', '16'], 'LB' => ['VAT', '11'], 'MA' => ['VAT', '20'], 'DZ' => ['VAT', '19'], 'TN' => ['VAT', '19'],
+    ];
 
     /**
      * The staff payment methods that only make sense in one country (wallets and national payment apps). The setup
@@ -96,6 +114,10 @@ final readonly class CountryDefaults
         'BR' => ['Pix', 'Boleto'],
         'ID' => ['QRIS', 'DANA', 'GoPay', 'OVO'],
         'PK' => ['JazzCash', 'Easypaisa'],
+        'SA' => ['mada', 'SADAD'],
+        'EG' => ['Fawry', 'Vodafone Cash', 'InstaPay'],
+        'JO' => ['CliQ', 'eFAWATEERcom'],
+        'IQ' => ['ZainCash', 'Qi Card'],
     ];
 
     public function __construct(
