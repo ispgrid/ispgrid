@@ -94,6 +94,7 @@ return [
         'hi' => 'हिन्दी',
         'bn' => 'বাংলা',
         'pt_BR' => 'Português (Brasil)',
+        'id' => 'Bahasa Indonesia',
     ],
 
     /*

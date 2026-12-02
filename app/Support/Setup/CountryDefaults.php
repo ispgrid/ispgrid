@@ -67,18 +67,22 @@ final readonly class CountryDefaults
     private const DOT_GROUPING = ['BR', 'ID'];
 
     /** The country's own language, when the panel has it. The setup page mentions it but never switches to it. */
-    private const LANGUAGES = ['IN' => 'hi', 'BD' => 'bn', 'BR' => 'pt_BR'];
+    private const LANGUAGES = ['IN' => 'hi', 'BD' => 'bn', 'BR' => 'pt_BR', 'ID' => 'id'];
 
     /** Symbols that replace the intl one: the invoice PDF font has no taka sign, and Tk is how bills write it. */
     private const SYMBOLS = ['BD' => 'Tk'];
 
+    /** Decimals that replace the intl ones: rupiah prices and bills carry no cents. */
+    private const DECIMALS = ['ID' => 0];
+
     /**
      * The one tax ISP bills carry (name and rate in %), for countries where it is known: Bangladesh charges VAT at the
-     * reduced 5% on internet service. India has its own GST step.
+     * reduced 5% on internet service, and Indonesia charges PPN at 12% on a base of 11/12 of the price, which is 11% of
+     * the price. India has its own GST step.
      *
      * @var array<string, array{0: string, 1: string}>
      */
-    private const TAXES = ['BD' => ['VAT', '5']];
+    private const TAXES = ['BD' => ['VAT', '5'], 'ID' => ['PPN', '11']];
 
     /**
      * The staff payment methods that only make sense in one country (wallets and national payment apps). The setup
@@ -90,6 +94,7 @@ final readonly class CountryDefaults
         'IN' => ['UPI'],
         'BD' => ['bKash', 'Nagad'],
         'BR' => ['Pix', 'Boleto'],
+        'ID' => ['QRIS', 'DANA', 'GoPay', 'OVO'],
     ];
 
     public function __construct(
@@ -121,7 +126,7 @@ final readonly class CountryDefaults
             country: $country,
             currencyCode: (string) $currency->getTextAttribute(NumberFormatter::CURRENCY_CODE),
             currencySymbol: self::SYMBOLS[$country] ?? (string) $currency->getSymbol(NumberFormatter::CURRENCY_SYMBOL),
-            currencyDecimals: max(0, min(3, (int) $currency->getAttribute(NumberFormatter::FRACTION_DIGITS))),
+            currencyDecimals: self::DECIMALS[$country] ?? max(0, min(3, (int) $currency->getAttribute(NumberFormatter::FRACTION_DIGITS))),
             numberGrouping: match (true) {
                 in_array($country, self::INDIAN_GROUPING, true) => 'indian',
                 in_array($country, self::DOT_GROUPING, true) => 'dot',
