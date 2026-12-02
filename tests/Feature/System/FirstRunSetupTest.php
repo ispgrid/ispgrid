@@ -139,6 +139,31 @@ it('sets Brazil up with reais in dot grouping, Pix and Boleto, and only mentions
         ->and($active('UPI'))->toBeFalse();
 });
 
+it('sets Indonesia up with whole rupiah, 11% PPN and QRIS, and only mentions Indonesian', function () {
+    Livewire::test('pages::system.setup')
+        ->set('country', 'ID')
+        ->assertSet('locale', 'en')
+        ->assertSee('The panel is also available in Bahasa Indonesia.')
+        ->assertDontSee('letters do not print')
+        ->assertSet('currency_code', 'IDR')
+        ->assertSet('currency_symbol', 'Rp')
+        ->assertSet('currency_decimals', '0')
+        ->assertSet('number_grouping', 'dot')
+        ->assertSet('tax_id_label', 'NPWP')
+        ->assertSet('tax_name', 'PPN')
+        ->assertSet('tax_rate', '11')
+        ->call('saveRegion')
+        ->assertHasNoErrors();
+
+    $active = fn (string $name): bool => PaymentMethod::query()->where('name', $name)->sole()->active;
+
+    expect(AppSetting::valueOf('currency_decimals'))->toBe('0')
+        ->and(BillingSettings::current()->taxConfig)->toBe(['name' => 'PPN', 'rate' => '11'])
+        ->and($active('QRIS'))->toBeTrue()
+        ->and($active('DANA'))->toBeTrue()
+        ->and($active('UPI'))->toBeFalse();
+});
+
 it('saves no tax when the rate is left empty', function () {
     Livewire::test('pages::system.setup')
         ->set('country', 'BD')
