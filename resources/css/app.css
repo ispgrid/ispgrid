@@ -97,3 +97,11 @@
 [x-cloak] {
     display: none !important;
 }
+
+/* In right-to-left pages a value that starts with a number and goes on in Latin letters ("0 B", "25 Mbps",
+   "+91 98...") would read backwards ("B 0", "Mbps 25"). A left-to-right mark before the value keeps it in reading
+   order; Arabic and Urdu text after the mark still runs right to left, and the cell keeps its alignment. Only
+   text-only cells get it, so the mark never adds a line or a flex gap. */
+[dir="rtl"] :is(td, td a, dd, .tabular-nums):not(.flex, .inline-flex, .grid, :has(> *))::before {
+    content: "\200E";
+}

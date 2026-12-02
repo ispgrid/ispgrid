@@ -20,12 +20,12 @@
         <dl class="grid grid-cols-1 gap-2 text-sm">
             <div class="flex justify-between gap-4">
                 <dt class="text-zinc-600 dark:text-zinc-400">{{ __('Plan') }}</dt>
-                <dd class="text-right">{{ $this->summary['plan'] ?? __('None') }}</dd>
+                <dd class="text-end">{{ $this->summary['plan'] ?? __('None') }}</dd>
             </div>
             @if ($this->summary['expiry'])
                 <div class="flex justify-between gap-4">
                     <dt class="text-zinc-600 dark:text-zinc-400">{{ $this->summary['expired'] ? __('Expired on') : __('Expires on') }}</dt>
-                    <dd @class(['text-right tabular-nums', 'font-medium text-red-600 dark:text-red-400' => $this->summary['expired']])>{{ $this->summary['expiry'] }}</dd>
+                    <dd @class(['text-end tabular-nums', 'font-medium text-red-600 dark:text-red-400' => $this->summary['expired']])>{{ $this->summary['expiry'] }}</dd>
                 </div>
             @endif
         </dl>
@@ -92,18 +92,18 @@
             @if ($this->usage['days'] !== [])
                 <table class="w-full text-sm">
                     <thead>
-                        <tr class="text-left text-zinc-600 dark:text-zinc-400">
+                        <tr class="text-start text-zinc-600 dark:text-zinc-400">
                             <th class="py-1 font-normal">{{ __('Day') }}</th>
-                            <th class="py-1 text-right font-normal">{{ __('Download') }}</th>
-                            <th class="py-1 text-right font-normal">{{ __('Upload') }}</th>
+                            <th class="py-1 text-end font-normal">{{ __('Download') }}</th>
+                            <th class="py-1 text-end font-normal">{{ __('Upload') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($this->usage['days'] as $day)
                             <tr class="border-t border-zinc-100 dark:border-zinc-800">
                                 <td class="py-1 tabular-nums">{{ $day['day'] }}</td>
-                                <td class="py-1 text-right tabular-nums">{{ $day['download'] }}</td>
-                                <td class="py-1 text-right tabular-nums">{{ $day['upload'] }}</td>
+                                <td class="py-1 text-end tabular-nums">{{ $day['download'] }}</td>
+                                <td class="py-1 text-end tabular-nums">{{ $day['upload'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>

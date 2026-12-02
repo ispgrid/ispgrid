@@ -37,7 +37,7 @@
                 <div x-show="$wire.upi_enabled" @unless ($upi_enabled) style="display: none" @endunless class="grid grid-cols-1 gap-5">
                     <div class="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
                         <x-ui.input wire:model="upi_id" :label="__('UPI ID')" placeholder="name@bank" autocomplete="off" autocapitalize="off" spellcheck="false" />
-                        <x-ui.input wire:model="upi_number" :label="__('UPI number')" :description="__('The phone number customers can pay to.')" autocomplete="off" />
+                        <x-ui.input type="tel" wire:model="upi_number" :label="__('UPI number')" :description="__('The phone number customers can pay to.')" autocomplete="off" />
                     </div>
                     <x-ui.input wire:model="upi_note" :label="__(':label (optional)', ['label' => __('Note for customers')])" :placeholder="$this->upi['defaultNote']" :description="__('Empty: the default line with your notice phone.')" maxlength="200" />
                     <div class="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">

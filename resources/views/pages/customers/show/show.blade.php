@@ -420,11 +420,11 @@
             @foreach ($this->timeline as $day => $entries)
                 <div wire:key="activity-day-{{ $day }}" class="mt-6">
                     <p class="text-sm font-semibold text-zinc-600 dark:text-zinc-400">{{ $day }}</p>
-                    <ol class="relative mt-2 grid grid-cols-1 gap-2 pl-9 before:absolute before:top-0 before:bottom-0 before:left-3 before:w-0.5 before:bg-zinc-200 dark:before:bg-zinc-700">
+                    <ol class="relative mt-2 grid grid-cols-1 gap-2 ps-9 before:absolute before:top-0 before:bottom-0 before:start-3 before:w-0.5 before:bg-zinc-200 dark:before:bg-zinc-700">
                         @foreach ($entries as $entry)
                             <li wire:key="activity-{{ $entry['id'] }}" class="relative flex justify-between gap-3 rounded-lg border border-zinc-200 px-3.5 py-2.5 text-sm dark:border-zinc-700">
                                 <span @class([
-                                    'absolute top-2.5 -left-8 flex size-5.5 items-center justify-center rounded-full text-white',
+                                    'absolute top-2.5 -start-8 flex size-5.5 items-center justify-center rounded-full text-white',
                                     'bg-green-700' => $entry['tone'] === 'green',
                                     'bg-blue-600' => $entry['tone'] === 'blue',
                                     'bg-red-600' => $entry['tone'] === 'red',

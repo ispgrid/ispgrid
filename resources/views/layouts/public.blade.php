@@ -1,7 +1,7 @@
 {{-- The public pay page's frame: the ISP's logo or name, one card, and their support number. No panel links. --}}
 @props(['title' => null, 'company' => '', 'logo' => null, 'phone' => '', 'phoneLink' => ''])
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ \App\Http\Middleware\SetLocale::direction() }}">
     <head>
         @include('partials.head', ['title' => $title])
         <meta name="robots" content="noindex">
