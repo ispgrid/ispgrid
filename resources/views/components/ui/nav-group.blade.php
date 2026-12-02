@@ -11,7 +11,7 @@
             class="flex items-center justify-between rounded-lg px-2 pb-1 text-xs font-medium tracking-wide text-zinc-600 uppercase hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
         >
             <span>{{ $heading }}</span>
-            <x-ui.icon name="chevron-down" class="size-4 transition-transform" x-bind:class="open ? '' : '-rotate-90'" />
+            <x-ui.icon name="chevron-down" class="size-4 transition-transform" x-bind:class="open ? '' : '-rotate-90 rtl:rotate-90'" />
         </button>
         <div id="nav-group-{{ $name }}" class="grid grid-cols-1 gap-0.5" x-show="open" @unless ($active) x-cloak @endunless>
             {{ $slot }}

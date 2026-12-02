@@ -98,6 +98,13 @@ return [
     ],
 
     /*
+    | Languages written right to left. Pages in these languages get dir="rtl", and the views use logical
+    | classes (ms-, pe-, start-, text-end) so the layout mirrors.
+    */
+
+    'rtl_locales' => [],
+
+    /*
     |--------------------------------------------------------------------------
     | Encryption Key
     |--------------------------------------------------------------------------

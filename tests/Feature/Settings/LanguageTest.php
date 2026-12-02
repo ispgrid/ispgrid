@@ -17,7 +17,7 @@ it('starts in English on a new install', function () {
 
     $this->actingAs(User::factory()->create())
         ->get(route('dashboard'))
-        ->assertSee('<html lang="en">', false);
+        ->assertSee('<html lang="en" dir="ltr">', false);
 });
 
 it('shows the panel in the app language when the staff member has none', function (string $locale) {
@@ -25,16 +25,31 @@ it('shows the panel in the app language when the staff member has none', functio
 
     $this->actingAs(User::factory()->create(['locale' => null]))
         ->get(route('dashboard'))
-        ->assertSee('<html lang="'.str_replace('_', '-', $locale).'">', false)
+        ->assertSee('<html lang="'.str_replace('_', '-', $locale).'" dir="ltr">', false)
         ->assertSee(trans('Dashboard', [], $locale));
 })->with(['hi', 'bn', 'pt_BR', 'id']);
+
+it('writes right-to-left languages right to left on the login and notice pages', function (string $path) {
+    config(['app.rtl_locales' => ['hi']]);
+    AppSetting::put('locale', 'hi');
+
+    $this->get($path)->assertSee('<html lang="hi" dir="rtl">', false);
+})->with(['/login', '/notice']);
+
+it('writes the panel right to left for a staff member with a right-to-left language', function () {
+    config(['app.rtl_locales' => ['hi']]);
+
+    $this->actingAs(User::factory()->create(['locale' => 'hi']))
+        ->get(route('dashboard'))
+        ->assertSee('<html lang="hi" dir="rtl">', false);
+});
 
 it('lets the staff member\'s own language win over the app language', function () {
     AppSetting::put('locale', 'hi');
 
     $this->actingAs(User::factory()->create(['locale' => 'en']))
         ->get(route('dashboard'))
-        ->assertSee('<html lang="en">', false);
+        ->assertSee('<html lang="en" dir="ltr">', false);
 });
 
 it('falls back to English for a language the panel does not ship', function () {
@@ -42,13 +57,13 @@ it('falls back to English for a language the panel does not ship', function () {
 
     $this->actingAs(User::factory()->create(['locale' => 'de']))
         ->get(route('dashboard'))
-        ->assertSee('<html lang="en">', false);
+        ->assertSee('<html lang="en" dir="ltr">', false);
 });
 
 it('shows the login page and the notice page in the app language', function (string $path) {
     AppSetting::put('locale', 'hi');
 
-    $this->get($path)->assertSee('<html lang="hi">', false);
+    $this->get($path)->assertSee('<html lang="hi" dir="ltr">', false);
 })->with(['/login', '/notice']);
 
 it('translates the notice page text', function () {

@@ -61,7 +61,7 @@
             <x-ui.card class="grid grid-cols-1 gap-5">
                 <x-ui.heading>{{ __('Customer details') }}</x-ui.heading>
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                    <x-ui.input wire:model="phone_country_code" :label="__('Phone country code')" placeholder="+91" />
+                    <x-ui.input type="tel" wire:model="phone_country_code" :label="__('Phone country code')" placeholder="+91" />
                     <x-ui.input wire:model="phone_digits" type="number" min="4" max="15" :label="__('Phone number digits')" :description="__('Without the country code.')" />
                     <x-ui.input wire:model="phone_digits_min" type="number" min="4" max="15" :label="__('Shortest phone number')" :description="__('Leave empty when every number has the full length.')" />
                     <x-ui.input wire:model="tax_id_label" :label="__('Tax ID label')" :description="__('Leave empty to hide the field.')" />
@@ -316,7 +316,7 @@
             <x-ui.text muted>{{ __('Next, when you need them:') }}</x-ui.text>
             <ul class="grid list-disc grid-cols-1 gap-1 ps-5 text-sm">
                 @foreach ($this->nextPages as $route => $label)
-                    <li><button type="button" class="text-left underline underline-offset-2 hover:no-underline" wire:click="finish('{{ $route }}')">{{ $label }}</button></li>
+                    <li><button type="button" class="text-start underline underline-offset-2 hover:no-underline" wire:click="finish('{{ $route }}')">{{ $label }}</button></li>
                 @endforeach
             </ul>
             <x-ui.text muted>{{ __('Opening one of these finishes the setup.') }}</x-ui.text>
