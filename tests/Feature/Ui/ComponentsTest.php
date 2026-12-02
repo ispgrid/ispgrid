@@ -123,6 +123,15 @@ it('keeps an English-only field in English and warns while non-English text is t
         ->assertDontSee('notEnglish', false);
 });
 
+it('warns under a field that prints on invoices while it holds letters from another script', function (string $component) {
+    $this->blade("<x-ui.{$component} wire:model=\"lines.0.description\" label=\"Description\" printed />")
+        ->assertSee('x-show="/(?!\p{Script=Latin})\p{L}/u.test(String($wire.$get(\'lines.0.description\')', false)
+        ->assertSee('Invoices print English letters only. Write this in English letters.');
+
+    $this->blade("<x-ui.{$component} wire:model=\"notes\" label=\"Notes\" />")
+        ->assertDontSee('Invoices print English letters only.');
+})->with(['input', 'textarea']);
+
 it('renders the wide modal with a fixed header and footer and a scrolling body', function () {
     $this->blade('<x-ui.modal name="t" width="wide"><x-slot:header>Head</x-slot:header>Body<x-slot:footer>Foot</x-slot:footer></x-ui.modal>')
         ->assertSee('max-w-[55rem]', false)

@@ -3,6 +3,8 @@
     'name' => null,
     'rows' => 3,
     'description' => null,
+    // The value prints on invoices, whose font has Latin letters only: warn while another script is in it.
+    'printed' => false,
 ])
 
 @php
@@ -28,6 +30,11 @@
             'border-zinc-300 dark:border-zinc-600' => ! $error,
         ]) }}
     >{{ $slot }}</textarea>
+
+    @if ($printed && $name)
+        {{-- The invoice font has Latin letters only; other scripts print as missing letters (App\Billing\LatinText). --}}
+        <p x-show="/(?!\p{Script=Latin})\p{L}/u.test(String($wire.$get(@js($name)) ?? ''))" x-cloak role="alert" class="text-sm text-amber-700 dark:text-amber-400">{{ __('Invoices print English letters only. Write this in English letters.') }}</p>
+    @endif
 
     @if ($description)
         <p class="text-xs text-zinc-600 dark:text-zinc-400">{{ $description }}</p>
