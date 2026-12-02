@@ -20,14 +20,14 @@ it('starts in English on a new install', function () {
         ->assertSee('<html lang="en">', false);
 });
 
-it('shows the panel in the app language when the staff member has none', function () {
-    AppSetting::put('locale', 'hi');
+it('shows the panel in the app language when the staff member has none', function (string $locale) {
+    AppSetting::put('locale', $locale);
 
     $this->actingAs(User::factory()->create(['locale' => null]))
         ->get(route('dashboard'))
-        ->assertSee('<html lang="hi">', false)
-        ->assertSee(trans('Dashboard', [], 'hi'));
-});
+        ->assertSee("<html lang=\"{$locale}\">", false)
+        ->assertSee(trans('Dashboard', [], $locale));
+})->with(['hi', 'bn']);
 
 it('lets the staff member\'s own language win over the app language', function () {
     AppSetting::put('locale', 'hi');
