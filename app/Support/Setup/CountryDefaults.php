@@ -63,8 +63,11 @@ final readonly class CountryDefaults
     /** Countries that group digits in lakhs and crores (12,34,567). */
     private const INDIAN_GROUPING = ['IN', 'NP', 'BD'];
 
+    /** Countries that group with dots and use a decimal comma (1.234.567,00). */
+    private const DOT_GROUPING = ['BR', 'ID'];
+
     /** The country's own language, when the panel has it. The setup page mentions it but never switches to it. */
-    private const LANGUAGES = ['IN' => 'hi', 'BD' => 'bn'];
+    private const LANGUAGES = ['IN' => 'hi', 'BD' => 'bn', 'BR' => 'pt_BR'];
 
     /** Symbols that replace the intl one: the invoice PDF font has no taka sign, and Tk is how bills write it. */
     private const SYMBOLS = ['BD' => 'Tk'];
@@ -86,6 +89,7 @@ final readonly class CountryDefaults
     public const LOCAL_PAYMENT_METHODS = [
         'IN' => ['UPI'],
         'BD' => ['bKash', 'Nagad'],
+        'BR' => ['Pix', 'Boleto'],
     ];
 
     public function __construct(
@@ -118,7 +122,11 @@ final readonly class CountryDefaults
             currencyCode: (string) $currency->getTextAttribute(NumberFormatter::CURRENCY_CODE),
             currencySymbol: self::SYMBOLS[$country] ?? (string) $currency->getSymbol(NumberFormatter::CURRENCY_SYMBOL),
             currencyDecimals: max(0, min(3, (int) $currency->getAttribute(NumberFormatter::FRACTION_DIGITS))),
-            numberGrouping: in_array($country, self::INDIAN_GROUPING, true) ? 'indian' : 'international',
+            numberGrouping: match (true) {
+                in_array($country, self::INDIAN_GROUPING, true) => 'indian',
+                in_array($country, self::DOT_GROUPING, true) => 'dot',
+                default => 'international',
+            },
             dateFormat: $dateFormat,
             phoneCode: $phoneCode,
             phoneMin: $phoneMin,

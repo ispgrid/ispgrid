@@ -247,7 +247,7 @@ new #[Title('Setup')] class extends Component
             'currency_code' => ['required', 'string', 'size:3', 'alpha', 'uppercase'],
             'currency_symbol' => ['required', 'string', 'max:8'],
             'currency_decimals' => ['required', 'integer', 'between:0,3'],
-            'number_grouping' => ['required', Rule::in(['indian', 'international'])],
+            'number_grouping' => ['required', Rule::in(array_keys($this->groupings()))],
             'date_format' => ['required', Rule::in(self::DATE_FORMATS)],
             'phone_country_code' => ['required', 'regex:/^\+[1-9][0-9]{0,3}$/'],
             'phone_digits' => ['required', 'integer', 'between:4,15'],
@@ -857,6 +857,7 @@ new #[Title('Setup')] class extends Component
         return [
             'indian' => __('12,34,567.00 (Indian)'),
             'international' => __('1,234,567.00 (International)'),
+            'dot' => __('1.234.567,00 (Dot)'),
         ];
     }
 
