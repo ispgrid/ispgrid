@@ -43,6 +43,9 @@
                     @else
                         {{ $row['heard'] }}
                     @endif
+                    @if ($row['down'])
+                        <x-ui.badge color="red" class="mt-1">{{ $row['down'] }}</x-ui.badge>
+                    @endif
                     @if ($row['dropping'])
                         <x-ui.badge color="red" class="mt-1">{{ __('Requests are being dropped: no Message-Authenticator. Check the RouterOS version.') }}</x-ui.badge>
                     @endif

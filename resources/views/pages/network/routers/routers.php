@@ -4,6 +4,7 @@ use App\Actions\Radius\ReplaceRadiusValue;
 use App\Livewire\Concerns\AuthorizesEveryRequest;
 use App\Livewire\Concerns\RestartsFreeRadius;
 use App\Livewire\Concerns\ShowsToasts;
+use App\Models\AppSetting;
 use App\Models\Nas;
 use App\Support\IpAddress;
 use App\Support\NasRules;
@@ -76,7 +77,7 @@ new #[Title('NAS')] class extends Component
     }
 
     /**
-     * @return list<array{model: Nas, id: int, name: string, address: string, version: ?string, warning: ?string, customers: int, heard: ?string, silent: bool, dropping: bool, trashed: bool}>
+     * @return list<array{model: Nas, id: int, name: string, address: string, version: ?string, warning: ?string, customers: int, heard: ?string, silent: bool, dropping: bool, down: ?string, trashed: bool}>
      */
     #[Computed]
     public function rows(): array
@@ -99,6 +100,8 @@ new #[Title('NAS')] class extends Component
                 'silent' => ! $router->trashed()
                     && ($heard === null || ($router->updated_at !== null && $heard->lt($router->updated_at))),
                 'dropping' => ! $router->trashed() && $router->last_reply === '0',
+                'down' => $router->trashed() || $router->down_since === null ? null
+                    : __('Down since :time', ['time' => $router->down_since->format(AppSetting::valueOf('date_format', 'd/m/Y').' H:i')]),
                 'trashed' => $router->trashed(),
             ];
         })->all();

@@ -14,6 +14,7 @@ use App\Models\Radacct;
 use App\Models\Radpostauth;
 use App\Models\Recharge;
 use App\Models\User;
+use App\Support\NasWatch;
 use App\Support\Units;
 use App\Support\Usage;
 use Carbon\CarbonInterface;
@@ -32,9 +33,6 @@ final class NeedsAttention
 {
     /** Refused logins today from which a username counts as stuck in a loop. */
     private const LOOPING_LOGINS = 10;
-
-    /** Minutes without authentication or accounting after which a router counts as quiet. */
-    private const QUIET_MINUTES = 30;
 
     /** Percent of a range's addresses given out from which it counts as almost full. */
     private const FULL_PERCENT = 90;
@@ -75,49 +73,19 @@ final class NeedsAttention
     }
 
     /**
-     * Live routers with a session open now or closed in the last day that sent no authentication or accounting for
-     * 30 minutes. Each lookup uses an indexed column (acctstoptime, authdate), so a large radacct stays cheap.
+     * Live NAS that nas:check-down marked down, longest down first. They stay until the NAS is heard again.
      *
-     * @return list<array{router: string, last_heard: string}>
+     * @return list<array{router: string, since: string, for: string}>
      */
-    public function quietRouters(): array
+    public function downRouters(): array
     {
-        $dayAgo = now()->subDay();
-        $open = Radacct::query()
-            ->whereNull('acctstoptime')
-            ->groupBy('nasipaddress')
-            ->selectRaw('nasipaddress, MAX(COALESCE(acctupdatetime, acctstarttime)) AS heard')
-            ->toBase()
-            ->pluck('heard', 'nasipaddress');
-        $closed = Radacct::query()
-            ->where('acctstoptime', '>=', $dayAgo)
-            ->groupBy('nasipaddress')
-            ->selectRaw('nasipaddress, MAX(acctstoptime) AS heard')
-            ->toBase()
-            ->pluck('heard', 'nasipaddress');
-        $logins = Radpostauth::query()
-            ->where('authdate', '>=', $dayAgo)
-            ->groupBy('nasipaddress')
-            ->selectRaw('nasipaddress, MAX(authdate) AS heard')
-            ->toBase()
-            ->pluck('heard', 'nasipaddress');
         $format = AppSetting::valueOf('date_format', 'd/m/Y').' H:i';
-        $quietSince = now()->subMinutes(self::QUIET_MINUTES);
 
-        return array_values(Nas::query()->orderBy('shortname')->get()
-            ->filter(fn (Nas $router): bool => $open->has($router->nasname) || $closed->has($router->nasname))
-            ->map(function (Nas $router) use ($open, $closed, $logins): array {
-                $heard = collect([$open->get($router->nasname), $closed->get($router->nasname), $logins->get($router->nasname)])
-                    ->filter()
-                    ->map(fn (mixed $time): Carbon => Carbon::parse((string) $time))
-                    ->max();
-
-                return ['router' => $router, 'heard' => $heard];
-            })
-            ->filter(fn (array $quiet): bool => $quiet['heard']->lt($quietSince))
-            ->map(fn (array $quiet): array => [
-                'router' => ($quiet['router']->shortname ?? $quiet['router']->nasname).' ('.$quiet['router']->nasname.')',
-                'last_heard' => $quiet['heard']->format($format),
+        return array_values(Nas::query()->whereNotNull('down_since')->orderBy('down_since')->orderBy('shortname')->get()
+            ->map(fn (Nas $router): array => [
+                'router' => NasWatch::name($router),
+                'since' => $router->down_since->format($format),
+                'for' => NasWatch::downFor($router->down_since, now()),
             ])
             ->all());
     }

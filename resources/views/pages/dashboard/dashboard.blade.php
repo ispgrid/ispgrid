@@ -156,15 +156,15 @@
             </x-ui.card>
         @endif
 
-        @if ($attention['quiet'] !== [])
+        @if ($attention['down'] !== [])
             <x-ui.card>
-                <x-ui.heading>{{ __('NAS gone quiet') }}</x-ui.heading>
-                <x-ui.text muted class="mt-1">{{ __('Nothing heard for 30 minutes from a NAS that had sessions in the last day.') }}</x-ui.text>
+                <x-ui.heading>{{ __('NAS down') }}</x-ui.heading>
+                <x-ui.text muted class="mt-1">{{ __('Customers were online and nothing has been heard from it since.') }}</x-ui.text>
                 <ul class="mt-3 grid grid-cols-1 gap-1 text-sm">
-                    @foreach ($attention['quiet'] as $router)
-                        <li class="flex justify-between gap-4" wire:key="quiet-{{ $loop->index }}">
+                    @foreach ($attention['down'] as $router)
+                        <li class="flex justify-between gap-4" wire:key="down-{{ $loop->index }}">
                             <span class="font-medium">{{ $router['router'] }}</span>
-                            <span class="tabular-nums">{{ __('Last heard :time', ['time' => $router['last_heard']]) }}</span>
+                            <span class="tabular-nums">{{ __('Down since :time (:for)', ['time' => $router['since'], 'for' => $router['for']]) }}</span>
                         </li>
                     @endforeach
                 </ul>

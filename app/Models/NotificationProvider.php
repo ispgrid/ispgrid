@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\NotificationRegistry;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,7 +28,10 @@ class NotificationProvider extends Model
      */
     public static function enabledKeys(): array
     {
-        return array_values(static::query()->where('enabled', true)->orderBy('provider')->get()
+        // Customer providers only: the operator's Telegram row (OperatorAlerts) is never a rule's provider.
+        return array_values(static::query()->where('enabled', true)
+            ->whereIn('provider', array_keys(app(NotificationRegistry::class)->providers()))
+            ->orderBy('provider')->get()
             ->map(fn (self $provider): string => $provider->provider)->all());
     }
 
