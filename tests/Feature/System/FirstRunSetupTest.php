@@ -79,10 +79,12 @@ it('saves the country settings and offers UPI only in India', function () {
         ->and(PaymentMethod::query()->where('name', 'UPI')->sole()->active)->toBeFalse();
 });
 
-it('sets Bangladesh up in Bengali with taka, 5% VAT, bKash and Nagad', function () {
+it('sets Bangladesh up with taka, 5% VAT, bKash and Nagad, and only mentions Bengali', function () {
     Livewire::test('pages::system.setup')
         ->set('country', 'BD')
-        ->assertSet('locale', 'bn')
+        ->assertSet('locale', 'en')
+        ->assertSee('The panel is also available in বাংলা.')
+        ->assertSee('names and addresses written in বাংলা letters do not print')
         ->assertSet('currency_code', 'BDT')
         ->assertSet('currency_symbol', 'Tk')
         ->assertSet('number_grouping', 'indian')
@@ -92,12 +94,12 @@ it('sets Bangladesh up in Bengali with taka, 5% VAT, bKash and Nagad', function 
         ->assertSet('tax_rate', '5')
         ->call('saveRegion')
         ->assertHasNoErrors()
-        ->assertRedirect(route('setup'));
+        ->assertSet('step', 'nas');
 
     $billing = BillingSettings::current();
     $active = fn (string $name): bool => PaymentMethod::query()->where('name', $name)->sole()->active;
 
-    expect(AppSetting::valueOf('locale'))->toBe('bn')
+    expect(AppSetting::valueOf('locale'))->toBe('en')
         ->and(AppSetting::valueOf('currency_symbol'))->toBe('Tk')
         ->and($billing->taxSetup)->toBe('single')
         ->and($billing->taxConfig)->toBe(['name' => 'VAT', 'rate' => '5'])

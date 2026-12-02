@@ -5,8 +5,9 @@ namespace App\Support\Setup;
 use NumberFormatter;
 
 /**
- * The settings a country starts with on the setup page: panel language, currency (from the intl extension's region
- * data), number grouping, invoice tax, date format, phone numbers, the customer ID labels and local payment methods.
+ * The settings a country starts with on the setup page: currency (from the intl extension's region data), number
+ * grouping, invoice tax, date format, phone numbers, the customer ID labels and local payment methods, plus the
+ * country's own language when the panel has it.
  * Every value stays editable on the page and later in App settings and Billing settings.
  */
 final readonly class CountryDefaults
@@ -62,8 +63,8 @@ final readonly class CountryDefaults
     /** Countries that group digits in lakhs and crores (12,34,567). */
     private const INDIAN_GROUPING = ['IN', 'NP', 'BD'];
 
-    /** The panel language a country starts with, when the panel has it. Others keep the language already set. */
-    private const LANGUAGES = ['BD' => 'bn'];
+    /** The country's own language, when the panel has it. The setup page mentions it but never switches to it. */
+    private const LANGUAGES = ['IN' => 'hi', 'BD' => 'bn'];
 
     /** Symbols that replace the intl one: the invoice PDF font has no taka sign, and Tk is how bills write it. */
     private const SYMBOLS = ['BD' => 'Tk'];

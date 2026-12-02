@@ -5,6 +5,7 @@ use App\Billing\BillingSettings;
 use App\Billing\Company;
 use App\Billing\Countries;
 use App\Billing\India\GstStates;
+use App\Billing\LatinText;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Concerns\AuthorizesEveryRequest;
 use App\Livewire\Concerns\RestartsFreeRadius;
@@ -224,13 +225,13 @@ new #[Title('Setup')] class extends Component
     }
 
     /**
-     * A new country fills its language (when the panel has it), currency, tax, dates, phone numbers and ID labels.
+     * A new country fills its currency, tax, dates, phone numbers and ID labels. The panel language stays as chosen:
+     * many operators work in English, so the page only says when the country's own language is there.
      */
     public function updatedCountry(): void
     {
         $this->country = strtoupper(trim($this->country));
         $this->applyCountry();
-        $this->locale = CountryDefaults::for($this->country)->locale ?? $this->locale;
         unset($this->steps);
     }
 
@@ -796,6 +797,35 @@ new #[Title('Setup')] class extends Component
     public function countries(): array
     {
         return Countries::all();
+    }
+
+    /**
+     * What the chosen country should know before saving: that the panel speaks its language (without switching to
+     * it), and that invoices stay in English, with only Latin letters when that language is written in another script.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function countryNotes(): array
+    {
+        if (preg_match('/^[A-Z]{2}$/', $this->country) !== 1) {
+            return [];
+        }
+
+        $locale = CountryDefaults::for($this->country)->locale;
+
+        if ($locale === null) {
+            return [];
+        }
+
+        $language = (string) config("app.locales.{$locale}");
+
+        return [
+            __('The panel is also available in :language. Choose it under Panel language if your staff want it.', ['language' => $language]),
+            LatinText::isLatin($language)
+                ? __('Invoices and receipts print in English.')
+                : __('Invoices and receipts print in English, with English letters only: names and addresses written in :language letters do not print on them.', ['language' => $language]),
+        ];
     }
 
     /**

@@ -25,7 +25,7 @@
             <x-ui.card class="grid grid-cols-1 gap-5">
                 <div>
                     <x-ui.heading>{{ __('Country and ISP') }}</x-ui.heading>
-                    <x-ui.text muted class="mt-1">{{ __('The country fills the language, currency, tax, dates, phone numbers and ID labels below. Check them before saving.') }}</x-ui.text>
+                    <x-ui.text muted class="mt-1">{{ __('The country fills the currency, tax, dates, phone numbers and ID labels below. Check them before saving.') }}</x-ui.text>
                 </div>
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-ui.select wire:model.live="country" :label="__('Country')" :options="$this->countries" required />
@@ -33,6 +33,13 @@
                     <x-ui.select wire:model="locale" :label="__('Panel language')" :options="$this->languages" />
                     <x-ui.select wire:model="date_format" :label="__('Date format')" :options="$this->dateFormats" />
                 </div>
+                @if ($this->countryNotes !== [])
+                    <x-ui.alert>
+                        @foreach ($this->countryNotes as $note)
+                            <p>{{ $note }}</p>
+                        @endforeach
+                    </x-ui.alert>
+                @endif
             </x-ui.card>
 
             <x-ui.card class="grid grid-cols-1 gap-5">
