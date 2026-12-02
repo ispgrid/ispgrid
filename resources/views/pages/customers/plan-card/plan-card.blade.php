@@ -2,7 +2,7 @@
     <x-ui.card>
         <div class="flex flex-wrap items-center justify-between gap-2">
             <x-ui.heading>
-                {{ __('Plan') }}: {{ $this->details['plan'] ?? __('None') }}
+                {{ __('Plan') }}: <bdi>{{ $this->details['plan'] ?? __('None') }}</bdi>
                 @if ($this->details['price'])
                     <span class="text-sm font-normal text-zinc-600 dark:text-zinc-400">{{ $this->details['price'] }}</span>
                 @endif
