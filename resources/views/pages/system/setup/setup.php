@@ -92,6 +92,11 @@ new #[Title('Setup')] class extends Component
 
     public string $business_id_label = '';
 
+    /** The one tax on invoices outside India (India has its own GST step); an empty rate means no tax. */
+    public string $tax_name = '';
+
+    public string $tax_rate = '';
+
     public string $shortname = '';
 
     public string $nasname = '';
@@ -169,6 +174,16 @@ new #[Title('Setup')] class extends Component
             ? $company->country
             : (FirstRunSetup::detectedCountry() ?? ($company->country !== '' ? $company->country : 'IN'));
         $this->applyCountry();
+        $billing = BillingSettings::current();
+
+        // The tax saved before wins over the country's; a saved "no tax" stays empty.
+        if ($billing->taxSetup === 'single') {
+            $this->tax_name = $billing->taxConfig['name'];
+            $this->tax_rate = $billing->taxConfig['rate'];
+        } elseif (in_array('region', $this->done, true)) {
+            $this->tax_rate = '';
+        }
+
         $this->isp_name = (string) AppSetting::valueOf('notice_isp_name', '');
         $this->locale = (string) AppSetting::valueOf('locale', config('app.fallback_locale'));
 
@@ -209,12 +224,13 @@ new #[Title('Setup')] class extends Component
     }
 
     /**
-     * A new country fills its currency, dates, phone numbers and ID labels.
+     * A new country fills its language (when the panel has it), currency, tax, dates, phone numbers and ID labels.
      */
     public function updatedCountry(): void
     {
         $this->country = strtoupper(trim($this->country));
         $this->applyCountry();
+        $this->locale = CountryDefaults::for($this->country)->locale ?? $this->locale;
         unset($this->steps);
     }
 
@@ -237,7 +253,10 @@ new #[Title('Setup')] class extends Component
             'phone_digits_min' => ['nullable', 'integer', 'between:4,15', 'lte:phone_digits'],
             'tax_id_label' => ['nullable', 'string', 'max:30'],
             'business_id_label' => ['nullable', 'string', 'max:30'],
-        ], ['phone_digits_min.lte' => __('The shortest number cannot be longer than the phone number digits.')]);
+            'tax_name' => ['nullable', 'required_with:tax_rate', 'string', 'max:40'],
+            'tax_rate' => ['nullable', 'numeric', 'between:0,100', 'decimal:0,3'],
+        ], ['phone_digits_min.lte' => __('The shortest number cannot be longer than the phone number digits.')],
+            ['tax_name' => __('Tax name'), 'tax_rate' => __('Rate (%)')]);
 
         $languageChanged = $validated['locale'] !== AppSetting::valueOf('locale', config('app.fallback_locale'));
 
@@ -254,8 +273,16 @@ new #[Title('Setup')] class extends Component
             $company['name'] = $company['name'] !== '' ? $company['name'] : trim((string) $validated['isp_name']);
             AppSetting::put('billing.company', (string) json_encode(Company::fromArray($company)->toArray(), JSON_UNESCAPED_UNICODE));
 
-            // UPI is an Indian way to pay: the staff payment method is offered only there.
-            PaymentMethod::query()->forStaff()->whereNull('gateway')->where('name', 'UPI')->update(['active' => $validated['country'] === 'IN']);
+            // India sets GST in its own step. Elsewhere the rate given here is the one tax, and no rate means none.
+            if ($validated['country'] !== 'IN') {
+                $taxed = (float) ($validated['tax_rate'] ?? 0) > 0;
+                AppSetting::put('billing.tax_setup', $taxed ? 'single' : 'none');
+                AppSetting::put('billing.tax', $taxed
+                    ? (string) json_encode(['name' => trim((string) $validated['tax_name']), 'rate' => (string) $validated['tax_rate']], JSON_UNESCAPED_UNICODE)
+                    : '{}');
+            }
+
+            $this->applyLocalPaymentMethods($validated['country']);
         }, attempts: 3);
 
         $this->company_name = $this->company_name !== '' ? $this->company_name : trim((string) $validated['isp_name']);
@@ -840,6 +867,30 @@ new #[Title('Setup')] class extends Component
         $this->phone_digits_min = $defaults->phoneMin === $defaults->phoneMax ? '' : (string) $defaults->phoneMin;
         $this->tax_id_label = $defaults->taxIdLabel;
         $this->business_id_label = $defaults->businessIdLabel;
+        $this->tax_name = $defaults->taxName;
+        $this->tax_rate = $defaults->taxRate;
+    }
+
+    /**
+     * Wallets and payment apps of one country (UPI in India, bKash and Nagad in Bangladesh) are offered to staff only
+     * there: the chosen country's are added or turned on, every other country's turned off.
+     */
+    private function applyLocalPaymentMethods(string $country): void
+    {
+        foreach (CountryDefaults::LOCAL_PAYMENT_METHODS as $owner => $names) {
+            foreach ($names as $index => $name) {
+                $method = PaymentMethod::query()->forStaff()->where('name', $name)->first();
+
+                if ($owner === $country) {
+                    // After Cash, where UPI sits for India.
+                    $method === null
+                        ? PaymentMethod::query()->create(['name' => $name, 'position' => 20 + $index, 'active' => true])
+                        : $method->update(['active' => true]);
+                } else {
+                    $method?->update(['active' => false]);
+                }
+            }
+        }
     }
 
     private function nextStep(): string

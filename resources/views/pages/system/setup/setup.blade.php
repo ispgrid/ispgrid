@@ -25,7 +25,7 @@
             <x-ui.card class="grid grid-cols-1 gap-5">
                 <div>
                     <x-ui.heading>{{ __('Country and ISP') }}</x-ui.heading>
-                    <x-ui.text muted class="mt-1">{{ __('The country fills the currency, dates, phone numbers and ID labels below. Check them before saving.') }}</x-ui.text>
+                    <x-ui.text muted class="mt-1">{{ __('The country fills the language, currency, tax, dates, phone numbers and ID labels below. Check them before saving.') }}</x-ui.text>
                 </div>
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-ui.select wire:model.live="country" :label="__('Country')" :options="$this->countries" required />
@@ -43,6 +43,12 @@
                     <x-ui.input wire:model="currency_decimals" type="number" min="0" max="3" :label="__('Decimals')" />
                     <x-ui.select wire:model="number_grouping" :label="__('Number grouping')" :options="$this->groupings" />
                 </div>
+                @if ($country !== 'IN')
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-4">
+                        <x-ui.input wire:model="tax_name" maxlength="40" :label="__('Tax name')" :description="__('e.g. VAT or Sales tax')" />
+                        <x-ui.input wire:model="tax_rate" inputmode="decimal" :label="__('Rate (%)')" :description="__('Added to invoices. Leave empty for no tax.')" />
+                    </div>
+                @endif
             </x-ui.card>
 
             <x-ui.card class="grid grid-cols-1 gap-5">

@@ -5,9 +5,9 @@ namespace App\Support\Setup;
 use NumberFormatter;
 
 /**
- * The settings a country starts with on the setup page: currency (from the intl extension's region data), number
- * grouping, date format, phone numbers and the customer ID labels. Every value stays editable on the page and later
- * in App settings and Billing settings.
+ * The settings a country starts with on the setup page: panel language, currency (from the intl extension's region
+ * data), number grouping, invoice tax, date format, phone numbers, the customer ID labels and local payment methods.
+ * Every value stays editable on the page and later in App settings and Billing settings.
  */
 final readonly class CountryDefaults
 {
@@ -62,6 +62,31 @@ final readonly class CountryDefaults
     /** Countries that group digits in lakhs and crores (12,34,567). */
     private const INDIAN_GROUPING = ['IN', 'NP', 'BD'];
 
+    /** The panel language a country starts with, when the panel has it. Others keep the language already set. */
+    private const LANGUAGES = ['BD' => 'bn'];
+
+    /** Symbols that replace the intl one: the invoice PDF font has no taka sign, and Tk is how bills write it. */
+    private const SYMBOLS = ['BD' => 'Tk'];
+
+    /**
+     * The one tax ISP bills carry (name and rate in %), for countries where it is known: Bangladesh charges VAT at the
+     * reduced 5% on internet service. India has its own GST step.
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const TAXES = ['BD' => ['VAT', '5']];
+
+    /**
+     * The staff payment methods that only make sense in one country (wallets and national payment apps). The setup
+     * page turns on the chosen country's and turns off the others'.
+     *
+     * @var array<string, list<string>>
+     */
+    public const LOCAL_PAYMENT_METHODS = [
+        'IN' => ['UPI'],
+        'BD' => ['bKash', 'Nagad'],
+    ];
+
     public function __construct(
         public string $country,
         public string $currencyCode,
@@ -74,6 +99,9 @@ final readonly class CountryDefaults
         public int $phoneMax,
         public string $taxIdLabel,
         public string $businessIdLabel,
+        public ?string $locale = null,
+        public string $taxName = 'VAT',
+        public string $taxRate = '',
     ) {}
 
     public static function for(string $country): self
@@ -81,11 +109,13 @@ final readonly class CountryDefaults
         $country = strtoupper($country);
         [$phoneCode, $phoneMin, $phoneMax, $dateFormat, $taxIdLabel, $businessIdLabel] = self::COUNTRIES[$country] ?? ['', 10, 10, 'd/m/Y', 'Tax ID', ''];
         $currency = new NumberFormatter('en_'.$country, NumberFormatter::CURRENCY);
+        $locale = self::LANGUAGES[$country] ?? null;
+        [$taxName, $taxRate] = self::TAXES[$country] ?? ['VAT', ''];
 
         return new self(
             country: $country,
             currencyCode: (string) $currency->getTextAttribute(NumberFormatter::CURRENCY_CODE),
-            currencySymbol: (string) $currency->getSymbol(NumberFormatter::CURRENCY_SYMBOL),
+            currencySymbol: self::SYMBOLS[$country] ?? (string) $currency->getSymbol(NumberFormatter::CURRENCY_SYMBOL),
             currencyDecimals: max(0, min(3, (int) $currency->getAttribute(NumberFormatter::FRACTION_DIGITS))),
             numberGrouping: in_array($country, self::INDIAN_GROUPING, true) ? 'indian' : 'international',
             dateFormat: $dateFormat,
@@ -94,6 +124,9 @@ final readonly class CountryDefaults
             phoneMax: $phoneMax,
             taxIdLabel: $taxIdLabel,
             businessIdLabel: $businessIdLabel,
+            locale: $locale !== null && array_key_exists($locale, (array) config('app.locales')) ? $locale : null,
+            taxName: $taxName,
+            taxRate: $taxRate,
         );
     }
 
