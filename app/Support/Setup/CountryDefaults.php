@@ -61,28 +61,28 @@ final readonly class CountryDefaults
     ];
 
     /** Countries that group digits in lakhs and crores (12,34,567). */
-    private const INDIAN_GROUPING = ['IN', 'NP', 'BD'];
+    private const INDIAN_GROUPING = ['IN', 'NP', 'BD', 'PK'];
 
     /** Countries that group with dots and use a decimal comma (1.234.567,00). */
     private const DOT_GROUPING = ['BR', 'ID'];
 
     /** The country's own language, when the panel has it. The setup page mentions it but never switches to it. */
-    private const LANGUAGES = ['IN' => 'hi', 'BD' => 'bn', 'BR' => 'pt_BR', 'ID' => 'id'];
+    private const LANGUAGES = ['IN' => 'hi', 'BD' => 'bn', 'BR' => 'pt_BR', 'ID' => 'id', 'PK' => 'ur'];
 
     /** Symbols that replace the intl one: the invoice PDF font has no taka sign, and Tk is how bills write it. */
     private const SYMBOLS = ['BD' => 'Tk'];
 
-    /** Decimals that replace the intl ones: rupiah prices and bills carry no cents. */
-    private const DECIMALS = ['ID' => 0];
+    /** Decimals that replace the intl ones: rupiah and Pakistani rupee prices and bills carry no cents. */
+    private const DECIMALS = ['ID' => 0, 'PK' => 0];
 
     /**
      * The one tax ISP bills carry (name and rate in %), for countries where it is known: Bangladesh charges VAT at the
-     * reduced 5% on internet service, and Indonesia charges PPN at 12% on a base of 11/12 of the price, which is 11% of
-     * the price. India has its own GST step.
+     * reduced 5% on internet service, Indonesia charges PPN at 12% on a base of 11/12 of the price, which is 11% of
+     * the price, and Pakistan's provinces charge sales tax on internet at 19.5%. India has its own GST step.
      *
      * @var array<string, array{0: string, 1: string}>
      */
-    private const TAXES = ['BD' => ['VAT', '5'], 'ID' => ['PPN', '11']];
+    private const TAXES = ['BD' => ['VAT', '5'], 'ID' => ['PPN', '11'], 'PK' => ['Sales tax', '19.5']];
 
     /**
      * The staff payment methods that only make sense in one country (wallets and national payment apps). The setup
@@ -95,6 +95,7 @@ final readonly class CountryDefaults
         'BD' => ['bKash', 'Nagad'],
         'BR' => ['Pix', 'Boleto'],
         'ID' => ['QRIS', 'DANA', 'GoPay', 'OVO'],
+        'PK' => ['JazzCash', 'Easypaisa'],
     ];
 
     public function __construct(
