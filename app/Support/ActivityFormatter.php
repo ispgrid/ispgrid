@@ -184,6 +184,9 @@ final class ActivityFormatter
             'pppoe-password-changed' => __('PPPoE password changed in selfcare'),
             'account-numbers-assigned' => __('Account IDs given'),
             'pppoe-password-reset' => __('PPPoE password reset'),
+            'went-down' => __('NAS went down'),
+            'came-back' => __('NAS back up'),
+            'operator-alerts' => __('Operator alerts changed'),
             default => isset(self::$eventLabels[(string) $activity->event]) ? (self::$eventLabels[(string) $activity->event])() : (string) $activity->event,
         };
     }
@@ -249,6 +252,7 @@ final class ActivityFormatter
             'service' => __('Service'),
             'override_plan' => __('Override speed'),
             'paid_at' => __('Received at'),
+            'online' => __('Customers online'),
             default => __(ucfirst(str_replace('_', ' ', (string) preg_replace('/_id$/', '', $field)))),
         };
     }

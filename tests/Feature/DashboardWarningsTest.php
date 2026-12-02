@@ -63,30 +63,20 @@ it('lists the usernames refused 10 times or more today, the most first, at most 
         ->and(attention(staffHolding(Permission::ViewPlans))->loopingLogins()[0]['href'])->toBeNull();
 });
 
-it('names a router that had sessions in the last day and has been quiet for over 30 minutes', function () {
-    Nas::factory()->create(['shortname' => 'quiet31', 'nasname' => '10.9.0.31']);
-    Nas::factory()->create(['shortname' => 'quiet29', 'nasname' => '10.9.0.29']);
-    Nas::factory()->create(['shortname' => 'idle', 'nasname' => '10.9.0.50']);
-    Nas::factory()->create(['shortname' => 'talking', 'nasname' => '10.9.0.60']);
-    Radacct::factory()->create(['nasipaddress' => '10.9.0.31', 'acctstarttime' => '2026-10-20 08:00:00', 'acctupdatetime' => '2026-10-20 11:29:00']);
-    Radacct::factory()->create(['nasipaddress' => '10.9.0.29', 'acctstarttime' => '2026-10-20 08:00:00', 'acctupdatetime' => '2026-10-20 11:31:00']);
-    Radacct::factory()->create(['nasipaddress' => '10.9.0.50', 'acctstarttime' => '2026-10-18 08:00:00', 'acctupdatetime' => '2026-10-18 09:00:00', 'acctstoptime' => '2026-10-18 09:00:00']);
-    Radacct::factory()->create(['nasipaddress' => '10.9.0.60', 'acctstarttime' => '2026-10-20 08:00:00', 'acctupdatetime' => '2026-10-20 08:00:00']);
-    Radpostauth::factory()->create(['nasipaddress' => '10.9.0.60', 'authdate' => '2026-10-20 11:50:00']);
+it('lists each live NAS marked down, longest down first', function () {
+    $recent = Nas::factory()->create(['shortname' => 'recent', 'nasname' => '10.9.0.31']);
+    $long = Nas::factory()->create(['shortname' => 'long', 'nasname' => '10.9.0.29']);
+    $gone = Nas::factory()->create(['shortname' => 'gone', 'nasname' => '10.9.0.40']);
+    Nas::factory()->create(['shortname' => 'up', 'nasname' => '10.9.0.50']);
+    Nas::query()->whereKey($recent->id)->update(['down_since' => '2026-10-20 11:30:00']);
+    Nas::query()->whereKey($long->id)->update(['down_since' => '2026-10-18 09:00:00']);
+    Nas::query()->whereKey($gone->id)->update(['down_since' => '2026-10-18 09:00:00']);
+    $gone->delete();
 
-    expect(attention()->quietRouters())->toBe([['router' => 'quiet31 (10.9.0.31)', 'last_heard' => '20/10/2026 11:29']]);
-});
-
-it('keeps naming a NAS while its sessions stay open, from indexed lookups only', function () {
-    Nas::factory()->create(['shortname' => 'dead', 'nasname' => '10.9.0.70']);
-    Radacct::factory()->create(['nasipaddress' => '10.9.0.70', 'acctstarttime' => '2026-10-17 08:00:00', 'acctupdatetime' => '2026-10-17 09:00:00']);
-
-    DB::enableQueryLog();
-    $quiet = attention()->quietRouters();
-    $radacct = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query): bool => str_contains($query, 'radacct'));
-
-    expect($quiet)->toBe([['router' => 'dead (10.9.0.70)', 'last_heard' => '17/10/2026 09:00']])
-        ->and($radacct->filter(fn (string $query): bool => str_contains(strtolower($query), ' or ') || str_contains($query, 'acctupdatetime` >')))->toBeEmpty();
+    expect(attention()->downRouters())->toBe([
+        ['router' => 'long (10.9.0.29)', 'since' => '18/10/2026 09:00', 'for' => '2 days 3 hours'],
+        ['router' => 'recent (10.9.0.31)', 'since' => '20/10/2026 11:30', 'for' => '30 minutes'],
+    ]);
 });
 
 it('counts the messages that failed today', function () {

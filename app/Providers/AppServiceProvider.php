@@ -206,7 +206,8 @@ class AppServiceProvider extends ServiceProvider
         $menu->group('notifications', fn (): string => __('Notifications'), true, 30);
         $menu->add(new NavItem('notifications', fn (): string => __('Rules'), 'notification-rules.index', 'bell', ['notification-rules.*'], $can('manage-notification-rules'), 10));
         $menu->add(new NavItem('notifications', fn (): string => __('Message log'), 'notification-log.index', 'chat-bubble-left-right', ['notification-log.*'], $can('view-notification-log'), 20));
-        $menu->add(new NavItem('notifications', fn (): string => __('Providers'), 'notifications.providers', 'paper-airplane', ['notifications.*'], $can('manage-notification-providers'), 30));
+        $menu->add(new NavItem('notifications', fn (): string => __('Providers'), 'notifications.providers', 'paper-airplane', ['notifications.providers'], $can('manage-notification-providers'), 30));
+        $menu->add(new NavItem('notifications', fn (): string => __('Operator alerts'), 'notifications.alerts', 'bell-alert', ['notifications.alerts'], $can('manage-notification-providers'), 40));
 
         // Invoices and Payments: shown while invoicing is on, or once there is an invoice to look at.
         $billing = fn (User $user): bool => $user->can('view-invoices') && (BillingSettings::current()->enabled || Invoice::query()->exists());

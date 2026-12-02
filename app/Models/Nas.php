@@ -39,7 +39,7 @@ class Nas extends Model
      */
     protected function casts(): array
     {
-        return ['require_message_auth' => 'boolean'];
+        return ['require_message_auth' => 'boolean', 'last_heard_at' => 'immutable_datetime', 'down_since' => 'immutable_datetime'];
     }
 
     /**

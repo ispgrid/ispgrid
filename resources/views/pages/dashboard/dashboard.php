@@ -134,7 +134,7 @@ new #[Title('Dashboard')] class extends Component
     /**
      * What needs attention, each list empty when nothing does (the view hides empty ones).
      *
-     * @return array{looping: list<array{username: string, count: int, href: ?string}>, quiet: list<array{router: string, last_heard: string}>, messages: int, disconnects: list<array{username: string, reason: string, href: ?string}>, skipped: list<array{username: string, reason: string, href: ?string}>, overLimit: list<array{username: string, used: string, limit: string, href: ?string}>, ranges: list<array{range: string, used: int, total: int}>, server: ?array{backup_age_hours: ?int, backup_late: bool, jobs_waiting: int, jobs_failed: int}}
+     * @return array{looping: list<array{username: string, count: int, href: ?string}>, down: list<array{router: string, since: string, for: string}>, messages: int, disconnects: list<array{username: string, reason: string, href: ?string}>, skipped: list<array{username: string, reason: string, href: ?string}>, overLimit: list<array{username: string, used: string, limit: string, href: ?string}>, ranges: list<array{range: string, used: int, total: int}>, server: ?array{backup_age_hours: ?int, backup_late: bool, jobs_waiting: int, jobs_failed: int}}
      */
     #[Computed]
     public function attention(): array
@@ -145,7 +145,7 @@ new #[Title('Dashboard')] class extends Component
 
         return [
             'looping' => $attention->loopingLogins(),
-            'quiet' => $attention->quietRouters(),
+            'down' => $attention->downRouters(),
             'messages' => $attention->failedMessages(),
             'disconnects' => $attention->failedDisconnects(),
             'skipped' => $attention->skippedRenewals(),
