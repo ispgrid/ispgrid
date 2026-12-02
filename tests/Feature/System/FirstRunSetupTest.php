@@ -79,6 +79,50 @@ it('saves the country settings and offers UPI only in India', function () {
         ->and(PaymentMethod::query()->where('name', 'UPI')->sole()->active)->toBeFalse();
 });
 
+it('sets Bangladesh up in Bengali with taka, 5% VAT, bKash and Nagad', function () {
+    Livewire::test('pages::system.setup')
+        ->set('country', 'BD')
+        ->assertSet('locale', 'bn')
+        ->assertSet('currency_code', 'BDT')
+        ->assertSet('currency_symbol', 'Tk')
+        ->assertSet('number_grouping', 'indian')
+        ->assertSet('phone_country_code', '+880')
+        ->assertSet('tax_id_label', 'BIN')
+        ->assertSet('tax_name', 'VAT')
+        ->assertSet('tax_rate', '5')
+        ->call('saveRegion')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('setup'));
+
+    $billing = BillingSettings::current();
+    $active = fn (string $name): bool => PaymentMethod::query()->where('name', $name)->sole()->active;
+
+    expect(AppSetting::valueOf('locale'))->toBe('bn')
+        ->and(AppSetting::valueOf('currency_symbol'))->toBe('Tk')
+        ->and($billing->taxSetup)->toBe('single')
+        ->and($billing->taxConfig)->toBe(['name' => 'VAT', 'rate' => '5'])
+        ->and($active('bKash'))->toBeTrue()
+        ->and($active('Nagad'))->toBeTrue()
+        ->and($active('UPI'))->toBeFalse();
+
+    Livewire::test('pages::system.setup')->set('country', 'IN')->call('saveRegion')->assertHasNoErrors();
+
+    expect($active('UPI'))->toBeTrue()
+        ->and($active('bKash'))->toBeFalse()
+        ->and($active('Nagad'))->toBeFalse()
+        ->and(PaymentMethod::query()->where('name', 'bKash')->count())->toBe(1);
+});
+
+it('saves no tax when the rate is left empty', function () {
+    Livewire::test('pages::system.setup')
+        ->set('country', 'BD')
+        ->set('tax_rate', '')
+        ->call('saveRegion')
+        ->assertHasNoErrors();
+
+    expect(BillingSettings::current()->taxSetup)->toBe('none');
+});
+
 it('asks for the phone code of a country it does not know', function () {
     Livewire::test('pages::system.setup')
         ->set('country', 'IS')
