@@ -25,23 +25,20 @@ it('shows the panel in the app language when the staff member has none', functio
 
     $this->actingAs(User::factory()->create(['locale' => null]))
         ->get(route('dashboard'))
-        ->assertSee('<html lang="'.str_replace('_', '-', $locale).'" dir="ltr">', false)
+        ->assertSee('<html lang="'.str_replace('_', '-', $locale).'" dir="'.($locale === 'ur' ? 'rtl' : 'ltr').'">', false)
         ->assertSee(trans('Dashboard', [], $locale));
-})->with(['hi', 'bn', 'pt_BR', 'id']);
+})->with(['hi', 'bn', 'pt_BR', 'id', 'ur']);
 
 it('writes right-to-left languages right to left on the login and notice pages', function (string $path) {
-    config(['app.rtl_locales' => ['hi']]);
-    AppSetting::put('locale', 'hi');
+    AppSetting::put('locale', 'ur');
 
-    $this->get($path)->assertSee('<html lang="hi" dir="rtl">', false);
+    $this->get($path)->assertSee('<html lang="ur" dir="rtl">', false);
 })->with(['/login', '/notice']);
 
 it('writes the panel right to left for a staff member with a right-to-left language', function () {
-    config(['app.rtl_locales' => ['hi']]);
-
-    $this->actingAs(User::factory()->create(['locale' => 'hi']))
+    $this->actingAs(User::factory()->create(['locale' => 'ur']))
         ->get(route('dashboard'))
-        ->assertSee('<html lang="hi" dir="rtl">', false);
+        ->assertSee('<html lang="ur" dir="rtl">', false);
 });
 
 it('lets the staff member\'s own language win over the app language', function () {
@@ -126,4 +123,14 @@ it('reloads App settings when the app language changes', function () {
         ->assertRedirect(route('app-settings.edit'));
 
     expect(AppSetting::valueOf('locale'))->toBe('hi');
+});
+
+it('keeps values in their own direction inside right-to-left sentences', function () {
+    App::setLocale('ur');
+    expect(__('Plan switched from :old to :new.', ['old' => '15 Mbps', 'new' => '25 Mbps']))
+        ->toContain("\u{2068}15 Mbps\u{2069}", "\u{2068}25 Mbps\u{2069}");
+
+    App::setLocale('en');
+    expect(__('Plan switched from :old to :new.', ['old' => '15 Mbps', 'new' => '25 Mbps']))
+        ->toBe('Plan switched from 15 Mbps to 25 Mbps.');
 });

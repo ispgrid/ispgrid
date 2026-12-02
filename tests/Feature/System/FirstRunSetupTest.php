@@ -164,6 +164,30 @@ it('sets Indonesia up with whole rupiah, 11% PPN and QRIS, and only mentions Ind
         ->and($active('UPI'))->toBeFalse();
 });
 
+it('sets Pakistan up with whole rupees in lakhs, 19.5% sales tax and JazzCash, and warns that Urdu letters do not print', function () {
+    Livewire::test('pages::system.setup')
+        ->set('country', 'PK')
+        ->assertSet('locale', 'en')
+        ->assertSee('The panel is also available in اردو.')
+        ->assertSee('names and addresses written in اردو letters do not print on them.')
+        ->assertSet('currency_code', 'PKR')
+        ->assertSet('currency_symbol', 'Rs')
+        ->assertSet('currency_decimals', '0')
+        ->assertSet('number_grouping', 'indian')
+        ->assertSet('tax_id_label', 'NTN')
+        ->assertSet('tax_name', 'Sales tax')
+        ->assertSet('tax_rate', '19.5')
+        ->call('saveRegion')
+        ->assertHasNoErrors();
+
+    $active = fn (string $name): bool => PaymentMethod::query()->where('name', $name)->sole()->active;
+
+    expect(BillingSettings::current()->taxConfig)->toBe(['name' => 'Sales tax', 'rate' => '19.5'])
+        ->and($active('JazzCash'))->toBeTrue()
+        ->and($active('Easypaisa'))->toBeTrue()
+        ->and($active('UPI'))->toBeFalse();
+});
+
 it('saves no tax when the rate is left empty', function () {
     Livewire::test('pages::system.setup')
         ->set('country', 'BD')
