@@ -25,9 +25,9 @@ it('shows the panel in the app language when the staff member has none', functio
 
     $this->actingAs(User::factory()->create(['locale' => null]))
         ->get(route('dashboard'))
-        ->assertSee('<html lang="'.str_replace('_', '-', $locale).'" dir="'.($locale === 'ur' ? 'rtl' : 'ltr').'">', false)
+        ->assertSee('<html lang="'.str_replace('_', '-', $locale).'" dir="'.(in_array($locale, ['ur', 'ar'], true) ? 'rtl' : 'ltr').'">', false)
         ->assertSee(trans('Dashboard', [], $locale));
-})->with(['hi', 'bn', 'pt_BR', 'id', 'ur']);
+})->with(['hi', 'bn', 'pt_BR', 'id', 'ur', 'ar']);
 
 it('writes right-to-left languages right to left on the login and notice pages', function (string $path) {
     AppSetting::put('locale', 'ur');

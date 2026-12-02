@@ -188,6 +188,40 @@ it('sets Pakistan up with whole rupees in lakhs, 19.5% sales tax and JazzCash, a
         ->and($active('UPI'))->toBeFalse();
 });
 
+it('sets Saudi Arabia up with 15% VAT and mada, and warns that Arabic letters do not print', function () {
+    Livewire::test('pages::system.setup')
+        ->set('country', 'SA')
+        ->assertSet('locale', 'en')
+        ->assertSee('The panel is also available in العربية.')
+        ->assertSee('names and addresses written in العربية letters do not print on them.')
+        ->assertSet('currency_code', 'SAR')
+        ->assertSet('currency_symbol', 'SAR')
+        ->assertSet('tax_name', 'VAT')
+        ->assertSet('tax_rate', '15')
+        ->call('saveRegion')
+        ->assertHasNoErrors();
+
+    $active = fn (string $name): bool => PaymentMethod::query()->where('name', $name)->sole()->active;
+
+    expect(BillingSettings::current()->taxConfig)->toBe(['name' => 'VAT', 'rate' => '15'])
+        ->and($active('mada'))->toBeTrue()
+        ->and($active('SADAD'))->toBeTrue()
+        ->and($active('UPI'))->toBeFalse();
+});
+
+it('leaves the tax rate empty for Iraq, whose telecom tax is disputed', function () {
+    Livewire::test('pages::system.setup')
+        ->set('country', 'IQ')
+        ->assertSet('currency_code', 'IQD')
+        ->assertSet('currency_decimals', '0')
+        ->assertSet('tax_rate', '')
+        ->call('saveRegion')
+        ->assertHasNoErrors();
+
+    expect(BillingSettings::current()->taxSetup)->toBe('none')
+        ->and(PaymentMethod::query()->where('name', 'ZainCash')->sole()->active)->toBeTrue();
+});
+
 it('saves no tax when the rate is left empty', function () {
     Livewire::test('pages::system.setup')
         ->set('country', 'BD')
