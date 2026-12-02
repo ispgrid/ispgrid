@@ -92,6 +92,7 @@ return [
     'locales' => [
         'en' => 'English',
         'hi' => 'हिन्दी',
+        'bn' => 'বাংলা',
     ],
 
     /*
