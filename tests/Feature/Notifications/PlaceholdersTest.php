@@ -1,9 +1,14 @@
 <?php
 
+use App\Actions\Customers\RechargeAccount;
+use App\Billing\ChargeOptions;
+use App\Billing\PaymentInput;
 use App\Models\Account;
 use App\Models\AppSetting;
+use App\Models\PaymentMethod;
 use App\Models\Plan;
 use App\Models\Recharge;
+use App\Models\User;
 use App\Notifications\PaymentNotice;
 use App\Notifications\Placeholders;
 use App\Notifications\Providers\Msg91Sms;
@@ -65,6 +70,21 @@ it('fills every value a rule can use', function () {
         'static_ip' => '',
     ])->and($result['trimmed'])->toBeFalse();
 });
+
+it('gives the money taken with an invoiced recharge as the amount paid, not the invoice total', function (?string $paid, string $expected) {
+    turnInvoicingOn();
+    $this->actingAs(User::factory()->create());
+    $plan = Plan::factory()->create(['price' => 500]);
+    $account = Account::factory()->create(['plan_id' => $plan->id]);
+    $payment = $paid === null ? null : new PaymentInput(PaymentMethod::query()->where('name', 'Cash')->sole()->id, $paid, null, now(), null);
+
+    $recharge = app(RechargeAccount::class)->handle($account->id, $plan->id, now()->addDays(30), '500', null, charge: new ChargeOptions(payment: $payment));
+
+    expect((new Placeholders)->values(['amount_paid'], $account->refresh(), $recharge, CarbonImmutable::now())['values'])->toBe([$expected]);
+})->with([
+    'part paid' => ['300', '300.00'],
+    'nothing paid yet' => [null, '0.00'],
+]);
 
 it('gives the whole pay link, never cut, only while the pay page is open', function () {
     URL::forceRootUrl('http://billing.fastnet-broadband.example');
