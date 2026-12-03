@@ -90,9 +90,11 @@ waha_write_env() {
   if [[ -f "$file" ]]; then
     key=$(sed -n 's/^WAHA_API_KEY=//p' "$file" | tail -n 1)
   fi
-  if [[ ! "$key" =~ ^[A-Za-z0-9]{40}$ ]]; then
-    key=$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 40)
-  fi
+  #  head reads a fixed amount and tr reads all of it: no pipe is cut short, which set -o pipefail would stop on
+  while [[ ! "$key" =~ ^[A-Za-z0-9]{40}$ ]]; do
+    key=$(head -c 1024 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9')
+    key=${key:0:40}
+  done
   (
     umask 077
     cat >"$file" <<EOF

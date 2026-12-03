@@ -45,6 +45,7 @@ first=$(sed -n 's/^WAHA_API_KEY=//p' "$env")
 check "key made" "${#first}" 40
 waha_write_env "$env"
 check "key kept on a re-run" "$(sed -n 's/^WAHA_API_KEY=//p' "$env")" "$first"
+check "key made under set -e and pipefail, as waha_main runs" "$( (set -euo pipefail; waha_write_env "$tmp/strict.env"; echo made) 2>&1)" made
 check "gows" "$(grep -c '^WHATSAPP_DEFAULT_ENGINE=GOWS$' "$env")" 1
 check "no media from events" "$(grep -c '^WAHA_EVENTS_DOWNLOAD_MEDIA=false$' "$env")" 1
 check "no media from the API" "$(grep -c '^WAHA_API_DOWNLOAD_MEDIA=false$' "$env")" 1
