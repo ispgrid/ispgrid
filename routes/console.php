@@ -8,3 +8,4 @@ Schedule::command('notifications:dispatch')->everyFifteenMinutes()->withoutOverl
 Schedule::command('radius:prune')->dailyAt('03:30')->withoutOverlapping();
 Schedule::command('customers:renewals')->everyMinute()->withoutOverlapping();
 Schedule::command('payments:check-online')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('waha:check')->everyMinute()->withoutOverlapping();

@@ -1968,5 +1968,14 @@
     "Not sent within today's sending hours.": "Não enviado dentro do horário de envio de hoje.",
     "WhatsApp was disconnected.": "O WhatsApp estava desconectado.",
     "The WAHA server could not be reached for a day.": "Não foi possível acessar o servidor WAHA por um dia.",
-    "PDF not attached: the document was removed.": "PDF não anexado: o documento foi removido."
+    "PDF not attached: the document was removed.": "PDF não anexado: o documento foi removido.",
+    "WAHA disk is over 80% full (:used of :total).": "O disco do WAHA está mais de 80% cheio (:used de :total).",
+    "WhatsApp is disconnected": "O WhatsApp está desconectado",
+    "WhatsApp is connected again": "O WhatsApp está conectado de novo",
+    "WhatsApp limited new chats": "O WhatsApp limitou novas conversas",
+    "WAHA disk is over 80% full": "O disco do WAHA está mais de 80% cheio",
+    "WhatsApp limited new chats until :time. Reminders wait; do not restart or log out the session.": "O WhatsApp limitou novas conversas até :time. Os lembretes aguardam; não reinicie nem desconecte a sessão.",
+    "WhatsApp is disconnected (:status). Messages are waiting. Reconnect: :url": "O WhatsApp está desconectado (:status). As mensagens aguardam. Reconecte: :url",
+    "WhatsApp is disconnected: the panel cannot reach the WAHA server. Messages are waiting.": "O WhatsApp está desconectado: o painel não consegue acessar o servidor WAHA. As mensagens aguardam.",
+    "WhatsApp is connected again. Waiting messages are going out.": "O WhatsApp está conectado de novo. As mensagens em espera estão saindo."
 }

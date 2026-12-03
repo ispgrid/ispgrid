@@ -68,7 +68,7 @@ it('saves the bot with the token encrypted and keeps the token when the box is l
     $this->actingAs(User::factory()->create());
 
     Livewire::test('pages::notifications.alerts')
-        ->assertSet('alerts', ['nas_down' => true, 'nas_up' => true])
+        ->assertSet('alerts', ['nas_down' => true, 'nas_up' => true, 'whatsapp_down' => true, 'whatsapp_up' => true, 'whatsapp_limited' => true, 'waha_disk' => true])
         ->set('enabled', true)
         ->set('bot_token', BOT_TOKEN)
         ->set('chat_id', '-1001234567890')
@@ -85,7 +85,7 @@ it('saves the bot with the token encrypted and keeps the token when the box is l
 
     $row = NotificationProvider::query()->where('provider', OperatorAlerts::PROVIDER)->sole();
 
-    expect($row->settings)->toBe(['bot_token' => BOT_TOKEN, 'chat_id' => '@my_noc', 'nas_down' => '1', 'nas_up' => '0'])
+    expect($row->settings)->toBe(['bot_token' => BOT_TOKEN, 'chat_id' => '@my_noc', 'nas_down' => '1', 'nas_up' => '0', 'whatsapp_down' => '1', 'whatsapp_up' => '1', 'whatsapp_limited' => '1', 'waha_disk' => '1'])
         ->and($row->getRawOriginal('settings'))->not->toContain(BOT_TOKEN)
         ->and(Activity::query()->where('event', 'operator-alerts')->latest('id')->first()->attribute_changes['attributes']['changed'])->toBe('Chat ID')
         ->and(json_encode(Activity::query()->pluck('attribute_changes')))->not->toContain(BOT_TOKEN);

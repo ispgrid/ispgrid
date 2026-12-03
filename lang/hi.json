@@ -1968,5 +1968,14 @@
     "Not sent within today's sending hours.": "आज के भेजने के समय में नहीं भेजा गया।",
     "WhatsApp was disconnected.": "WhatsApp डिस्कनेक्ट था।",
     "The WAHA server could not be reached for a day.": "WAHA सर्वर तक एक दिन तक नहीं पहुँच सके।",
-    "PDF not attached: the document was removed.": "PDF नहीं जुड़ा: दस्तावेज़ हटा दिया गया था।"
+    "PDF not attached: the document was removed.": "PDF नहीं जुड़ा: दस्तावेज़ हटा दिया गया था।",
+    "WAHA disk is over 80% full (:used of :total).": "WAHA डिस्क 80% से ज़्यादा भर गई है (:total में से :used)।",
+    "WhatsApp is disconnected": "WhatsApp डिस्कनेक्ट है",
+    "WhatsApp is connected again": "WhatsApp फिर से जुड़ गया",
+    "WhatsApp limited new chats": "WhatsApp ने नई चैट सीमित कीं",
+    "WAHA disk is over 80% full": "WAHA डिस्क 80% से ज़्यादा भर गई",
+    "WhatsApp limited new chats until :time. Reminders wait; do not restart or log out the session.": "WhatsApp ने :time तक नई चैट सीमित कर दी हैं। रिमाइंडर रुके हैं; सेशन को रीस्टार्ट या लॉग आउट न करें।",
+    "WhatsApp is disconnected (:status). Messages are waiting. Reconnect: :url": "WhatsApp डिस्कनेक्ट है (:status)। संदेश रुके हैं। फिर से जोड़ें: :url",
+    "WhatsApp is disconnected: the panel cannot reach the WAHA server. Messages are waiting.": "WhatsApp डिस्कनेक्ट है: पैनल WAHA सर्वर तक नहीं पहुँच पा रहा। संदेश रुके हैं।",
+    "WhatsApp is connected again. Waiting messages are going out.": "WhatsApp फिर से जुड़ गया। रुके हुए संदेश जा रहे हैं।"
 }

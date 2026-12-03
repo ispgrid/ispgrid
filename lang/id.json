@@ -1968,5 +1968,14 @@
     "Not sent within today's sending hours.": "Tidak terkirim dalam jam pengiriman hari ini.",
     "WhatsApp was disconnected.": "WhatsApp terputus.",
     "The WAHA server could not be reached for a day.": "Server WAHA tidak dapat dijangkau selama sehari.",
-    "PDF not attached: the document was removed.": "PDF tidak dilampirkan: dokumennya sudah dihapus."
+    "PDF not attached: the document was removed.": "PDF tidak dilampirkan: dokumennya sudah dihapus.",
+    "WAHA disk is over 80% full (:used of :total).": "Disk WAHA terisi lebih dari 80% (:used dari :total).",
+    "WhatsApp is disconnected": "WhatsApp terputus",
+    "WhatsApp is connected again": "WhatsApp terhubung lagi",
+    "WhatsApp limited new chats": "WhatsApp membatasi obrolan baru",
+    "WAHA disk is over 80% full": "Disk WAHA terisi lebih dari 80%",
+    "WhatsApp limited new chats until :time. Reminders wait; do not restart or log out the session.": "WhatsApp membatasi obrolan baru sampai :time. Pengingat menunggu; jangan mulai ulang atau keluarkan sesi.",
+    "WhatsApp is disconnected (:status). Messages are waiting. Reconnect: :url": "WhatsApp terputus (:status). Pesan menunggu. Hubungkan lagi: :url",
+    "WhatsApp is disconnected: the panel cannot reach the WAHA server. Messages are waiting.": "WhatsApp terputus: panel tidak dapat menjangkau server WAHA. Pesan menunggu.",
+    "WhatsApp is connected again. Waiting messages are going out.": "WhatsApp terhubung lagi. Pesan yang menunggu sedang dikirim."
 }

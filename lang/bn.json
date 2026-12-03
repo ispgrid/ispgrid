@@ -1968,5 +1968,14 @@
     "Not sent within today's sending hours.": "আজকের পাঠানোর সময়ের মধ্যে পাঠানো হয়নি।",
     "WhatsApp was disconnected.": "WhatsApp সংযোগ বিচ্ছিন্ন ছিল।",
     "The WAHA server could not be reached for a day.": "এক দিন ধরে WAHA সার্ভারে পৌঁছানো যায়নি।",
-    "PDF not attached: the document was removed.": "PDF যুক্ত হয়নি: নথিটি সরানো হয়েছে।"
+    "PDF not attached: the document was removed.": "PDF যুক্ত হয়নি: নথিটি সরানো হয়েছে।",
+    "WAHA disk is over 80% full (:used of :total).": "WAHA ডিস্ক ৮০%-এর বেশি ভরে গেছে (:total-এর মধ্যে :used)।",
+    "WhatsApp is disconnected": "WhatsApp সংযোগ বিচ্ছিন্ন",
+    "WhatsApp is connected again": "WhatsApp আবার সংযুক্ত হয়েছে",
+    "WhatsApp limited new chats": "WhatsApp নতুন চ্যাট সীমিত করেছে",
+    "WAHA disk is over 80% full": "WAHA ডিস্ক ৮০%-এর বেশি ভরে গেছে",
+    "WhatsApp limited new chats until :time. Reminders wait; do not restart or log out the session.": "WhatsApp :time পর্যন্ত নতুন চ্যাট সীমিত করেছে। রিমাইন্ডার অপেক্ষায় আছে; সেশন রিস্টার্ট বা লগ আউট করবেন না।",
+    "WhatsApp is disconnected (:status). Messages are waiting. Reconnect: :url": "WhatsApp সংযোগ বিচ্ছিন্ন (:status)। বার্তাগুলো অপেক্ষায় আছে। আবার যুক্ত করুন: :url",
+    "WhatsApp is disconnected: the panel cannot reach the WAHA server. Messages are waiting.": "WhatsApp সংযোগ বিচ্ছিন্ন: প্যানেল WAHA সার্ভারে পৌঁছাতে পারছে না। বার্তাগুলো অপেক্ষায় আছে।",
+    "WhatsApp is connected again. Waiting messages are going out.": "WhatsApp আবার সংযুক্ত হয়েছে। অপেক্ষমাণ বার্তাগুলো যাচ্ছে।"
 }
