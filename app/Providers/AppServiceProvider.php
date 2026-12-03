@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Notifications\NotificationRegistry;
 use App\Notifications\Providers\Msg91Sms;
 use App\Notifications\Providers\WacrmWhatsApp;
+use App\Notifications\Providers\WahaWhatsApp;
 use App\Notifications\Triggers\AfterExpiry;
 use App\Notifications\Triggers\BeforeExpiry;
 use App\Notifications\Triggers\CustomerCreated;
@@ -120,6 +121,7 @@ class AppServiceProvider extends ServiceProvider
 
             $registry->registerProvider(Msg91Sms::class);
             $registry->registerProvider(WacrmWhatsApp::class);
+            $registry->registerProvider(WahaWhatsApp::class);
 
             return $registry;
         });

@@ -1949,5 +1949,19 @@
     "Test message from :app. Operator alerts will arrive in this chat.": ":app से परीक्षण संदेश। ऑपरेटर अलर्ट इसी चैट में आएँगे।",
     "Test message sent. Check the Telegram chat.": "परीक्षण संदेश भेजा गया। Telegram चैट देखें।",
     "The last alert could not be sent (:time): :reason": "पिछला अलर्ट नहीं भेजा जा सका (:time): :reason",
-    "When a NAS counts as down": "NAS को कब बंद माना जाता है"
+    "When a NAS counts as down": "NAS को कब बंद माना जाता है",
+    "WAHA address": "WAHA पता",
+    "Where your WAHA runs, e.g. http://203.0.113.5:3000": "जहाँ आपका WAHA चलता है, जैसे http://203.0.113.5:3000",
+    "The WAHA_API_KEY your WAHA was started with.": "वह WAHA_API_KEY जिसके साथ आपका WAHA शुरू हुआ था।",
+    "Session name": "सेशन का नाम",
+    "Leave empty for \"default\".": "\"default\" के लिए खाली छोड़ें।",
+    "Not on WhatsApp": "WhatsApp पर नहीं है",
+    "Nothing to send.": "भेजने के लिए कुछ नहीं।",
+    "Connected to WAHA; the session is :status.": "WAHA से जुड़ गए; सेशन :status है।",
+    "Cannot reach the WAHA server.": "WAHA सर्वर तक नहीं पहुँच पा रहे।",
+    "The WAHA address did not answer like WAHA. Check the address.": "WAHA पते से WAHA जैसा जवाब नहीं आया। पता जाँचें।",
+    "WhatsApp limited new chats (timelock).": "WhatsApp ने नई चैट सीमित कर दीं (timelock)।",
+    "WhatsApp limited new chats (capping).": "WhatsApp ने नई चैट सीमित कर दीं (capping)।",
+    "WhatsApp is disconnected.": "WhatsApp डिस्कनेक्ट है।",
+    "API key refused": "API key अस्वीकार हुई"
 }

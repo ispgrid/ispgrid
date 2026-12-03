@@ -1949,5 +1949,19 @@
     "Test message from :app. Operator alerts will arrive in this chat.": "Mensagem de teste de :app. Os alertas do operador vão chegar neste chat.",
     "Test message sent. Check the Telegram chat.": "Mensagem de teste enviada. Confira o chat do Telegram.",
     "The last alert could not be sent (:time): :reason": "O último alerta não pôde ser enviado (:time): :reason",
-    "When a NAS counts as down": "Quando um NAS conta como fora do ar"
+    "When a NAS counts as down": "Quando um NAS conta como fora do ar",
+    "WAHA address": "Endereço do WAHA",
+    "Where your WAHA runs, e.g. http://203.0.113.5:3000": "Onde o seu WAHA roda, por exemplo http://203.0.113.5:3000",
+    "The WAHA_API_KEY your WAHA was started with.": "A WAHA_API_KEY com que o seu WAHA foi iniciado.",
+    "Session name": "Nome da sessão",
+    "Leave empty for \"default\".": "Deixe vazio para \"default\".",
+    "Not on WhatsApp": "Não está no WhatsApp",
+    "Nothing to send.": "Nada a enviar.",
+    "Connected to WAHA; the session is :status.": "Conectado ao WAHA; a sessão está :status.",
+    "Cannot reach the WAHA server.": "Não foi possível acessar o servidor WAHA.",
+    "The WAHA address did not answer like WAHA. Check the address.": "O endereço do WAHA não respondeu como o WAHA. Verifique o endereço.",
+    "WhatsApp limited new chats (timelock).": "O WhatsApp limitou novas conversas (timelock).",
+    "WhatsApp limited new chats (capping).": "O WhatsApp limitou novas conversas (capping).",
+    "WhatsApp is disconnected.": "O WhatsApp está desconectado.",
+    "API key refused": "Chave de API recusada"
 }
