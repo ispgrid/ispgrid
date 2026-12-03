@@ -24,8 +24,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 #  Preflight: memory and free disk
-check "too little memory" "$(waha_preflight 900 8000 2>&1; echo "rc=$?")" "WAHA needs at least 1 GB of memory; this server has 900 MB.
+check "too little memory" "$(waha_preflight 850 8000 2>&1; echo "rc=$?")" "WAHA needs at least 1 GB of memory; this server has 850 MB.
 rc=1"
+check "a 1 GB server reports less than 1000 MB" "$(waha_preflight 960 8000 2>&1; echo "rc=$?")" "rc=0"
 check "too little disk" "$(waha_preflight 2048 3000 2>&1; echo "rc=$?")" "WAHA needs at least 4 GB of free disk; this server has 3000 MB free.
 rc=1"
 check "enough" "$(waha_preflight 2048 8000 2>&1; echo "rc=$?")" "rc=0"
@@ -56,10 +57,13 @@ fi
 
 #  How the container is published: on 127.0.0.1 here, on the port elsewhere with only the panel let in
 check "local publish" "$(waha_publish local)" "-p 127.0.0.1:3000:3000"
-check "remote publish" "$(waha_publish remote)" "-p 3000:3000"
+check "remote publish on IPv4 only" "$(waha_publish remote)" "-p 0.0.0.0:3000:3000"
 rules=$(waha_firewall_rules 203.0.113.7)
 check "firewall lets the panel in" "$(grep -c -- '-I DOCKER-USER 1 -p tcp --dport 3000 -s 203.0.113.7 -j ACCEPT' <<<"$rules")" 1
 check "firewall drops the rest" "$(grep -c -- '-I DOCKER-USER 2 -p tcp --dport 3000 -j DROP' <<<"$rules")" 1
+check "firewall clears every earlier port rule, also an old panel IP's" "$(grep -c -- "iptables -S DOCKER-USER | grep -e '--dport 3000 ' | sed 's/^-A /-D /'" <<<"$rules")" 1
+check "firewall in before the port opens" "$(declare -f waha_main | awk '/waha_firewall "\$WAHA_PANEL_IP"/ { f = NR } /docker "\$\{run\[@\]\}"/ { d = NR } END { print (f && d && f < d) ? "yes" : "no" }')" yes
+check "no ufw rule (Docker ports skip ufw)" "$(declare -f waha_firewall | grep -c ufw)" 0
 
 #  The run: pinned image, own name, restarts, data on the volume, the env file
 run=$(waha_run_args local | tr '\n' ' ')

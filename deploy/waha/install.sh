@@ -71,9 +71,10 @@ waha_is_ipv4() {
   done
 }
 
-#  waha_preflight <memory MB> <free disk MB>: refuse a server too small for WAHA next to everything else
+#  waha_preflight <memory MB> <free disk MB>: refuse a server too small for WAHA next to everything else. A "1 GB"
+#  server reports a little under 1000 MB, so the floor is 900.
 waha_preflight() {
-  if (($1 < 1000)); then
+  if (($1 < 900)); then
     echo "WAHA needs at least 1 GB of memory; this server has $1 MB." >&2
     return 1
   fi
@@ -115,12 +116,13 @@ EOF
 #  waha_key <file>: the API key in the env file
 waha_key() { sed -n 's/^WAHA_API_KEY=//p' "$1" | tail -n 1; }
 
-#  waha_publish <local|remote>: where Docker publishes WAHA's port
+#  waha_publish <local|remote>: where Docker publishes WAHA's port. IPv4 only: the panel-only rule is an iptables
+#  rule, and Docker would otherwise publish on IPv6 too, past it.
 waha_publish() {
   if [[ "$1" == local ]]; then
     echo "-p 127.0.0.1:$WAHA_PORT:$WAHA_PORT"
   else
-    echo "-p $WAHA_PORT:$WAHA_PORT"
+    echo "-p 0.0.0.0:$WAHA_PORT:$WAHA_PORT"
   fi
 }
 
@@ -132,13 +134,16 @@ waha_run_args() {
     -v "$WAHA_DATA:/app/.sessions" "${publish[@]}" "$WAHA_IMAGE"
 }
 
-#  waha_firewall_rules <panel ip>: Docker publishes ports past ufw, so the panel-only rule lives in DOCKER-USER
+#  waha_firewall_rules <panel ip>: Docker publishes ports past ufw, so the panel-only rule lives in DOCKER-USER.
+#  Every earlier rule for the port goes first, also one for a panel address used before.
 waha_firewall_rules() {
   cat <<EOF
 #!/bin/sh
 #  Only the ISPGrid panel may reach WAHA (deploy/waha/install.sh). Docker skips ufw for published ports.
-while iptables -D DOCKER-USER -p tcp --dport $WAHA_PORT -s $1 -j ACCEPT 2>/dev/null; do :; done
-while iptables -D DOCKER-USER -p tcp --dport $WAHA_PORT -j DROP 2>/dev/null; do :; done
+iptables -S DOCKER-USER | grep -e '--dport $WAHA_PORT ' | sed 's/^-A /-D /' | while read -r rule; do
+  # shellcheck disable=SC2086
+  iptables \$rule
+done
 iptables -I DOCKER-USER 1 -p tcp --dport $WAHA_PORT -s $1 -j ACCEPT
 iptables -I DOCKER-USER 2 -p tcp --dport $WAHA_PORT -j DROP
 EOF
@@ -187,9 +192,6 @@ EOF
   systemctl daemon-reload
   systemctl enable -q ispgrid-waha-firewall
   systemctl restart ispgrid-waha-firewall
-  if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q '^Status: active'; then
-    ufw allow from "$1" to any port "$WAHA_PORT" proto tcp >/dev/null
-  fi
 }
 
 waha_main() {
@@ -222,10 +224,13 @@ waha_main() {
   waha_write_env "$WAHA_ENV"
   docker pull -q "$WAHA_IMAGE" >/dev/null
   docker rm -f "$WAHA_NAME" >/dev/null 2>&1 || true
+  #  The panel-only rule goes in before the port opens.
+  if [[ "$mode" == remote ]]; then
+    waha_firewall "$WAHA_PANEL_IP"
+  fi
   local run=()
   mapfile -t run < <(waha_run_args "$mode")
   docker "${run[@]}" >/dev/null
-  [[ "$mode" == remote ]] && waha_firewall "$WAHA_PANEL_IP"
 
   if [[ "$mode" == local ]]; then
     echo "WAHA is running on http://127.0.0.1:$WAHA_PORT."
