@@ -15,6 +15,7 @@
   <a href="#install">Install</a> ·
   <a href="SETUP.md">MikroTik setup</a> ·
   <a href="IMPORT.md">Import</a> ·
+  <a href="WAHA.md">WhatsApp (WAHA)</a> ·
   <a href="#upgrade">Upgrade</a> ·
   <a href="#backups-and-restore">Backups</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
@@ -62,7 +63,8 @@ a customer who is online is changed, their session is disconnected so the change
 - **Notifications:** expiry reminders, recharge, payment and welcome messages by SMS (MSG91, DLT templates) and
   WhatsApp (wacrm, the official API), as rules you set up in the panel. WAHA can send WhatsApp from your own number,
   with the invoice or receipt PDF, paced like a person sending by hand; WhatsApp may ban a number used this way, so it
-  is optional and at your own risk. Other providers can be added (see `CONTRIBUTING.md`).
+  is optional and at your own risk: [WAHA.md](WAHA.md) covers the risks, what it needs and how to set it up. Other
+  providers can be added (see `CONTRIBUTING.md`).
 - **Import:** plans and customers from CSV files (contact and billing columns included), checked by the same rules as
   the forms, in English only. [IMPORT.md](IMPORT.md) explains every column, step by step.
 - **Languages:** English and Hindi; each staff member picks their own. More can be added (see `CONTRIBUTING.md`).
