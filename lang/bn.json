@@ -2014,6 +2014,7 @@
     "Open WhatsApp, Linked devices, Link a device, scan this": "WhatsApp খুলুন, Linked devices, Link a device, এটি স্ক্যান করুন",
     "QR code to link WhatsApp": "WhatsApp যুক্ত করার QR কোড",
     "The QR code is not ready yet. It refreshes every 15 seconds.": "QR কোড এখনো তৈরি হয়নি। এটি প্রতি ১৫ সেকেন্ডে রিফ্রেশ হয়।",
+    "The QR code ran out before it was scanned, or WhatsApp dropped the link. Start the session for a new QR code.": "স্ক্যান করার আগেই QR কোডের মেয়াদ শেষ হয়েছে, বা WhatsApp লিঙ্ক বিচ্ছিন্ন করেছে। নতুন QR কোডের জন্য সেশন শুরু করুন।",
     "Link with a phone number": "ফোন নম্বর দিয়ে যুক্ত করুন",
     "WhatsApp number to link": "যে WhatsApp নম্বর যুক্ত করবেন",
     "Get a pairing code": "পেয়ারিং কোড নিন",

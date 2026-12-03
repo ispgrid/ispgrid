@@ -15,6 +15,9 @@
                     @if ($this->state['name'] !== null)
                         <x-ui.text muted>{{ $this->state['name'] }}</x-ui.text>
                     @endif
+                    @if ($this->state['failed'])
+                        <x-ui.text muted>{{ __('The QR code ran out before it was scanned, or WhatsApp dropped the link. Start the session for a new QR code.') }}</x-ui.text>
+                    @endif
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <x-ui.button variant="secondary" wire:click="refresh">{{ __('Check again') }}</x-ui.button>

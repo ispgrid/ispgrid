@@ -79,6 +79,14 @@ final readonly class WahaClient
         return $this->http()->post('api/sessions/'.rawurlencode($this->session).'/start');
     }
 
+    /**
+     * Stops and starts the session: the way out of FAILED, such as after the QR code ran out unscanned.
+     */
+    public function restart(): Response
+    {
+        return $this->http()->post('api/sessions/'.rawurlencode($this->session).'/restart');
+    }
+
     public function logout(): Response
     {
         return $this->http()->post('api/sessions/'.rawurlencode($this->session).'/logout');

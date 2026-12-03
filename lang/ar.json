@@ -2014,6 +2014,7 @@
     "Open WhatsApp, Linked devices, Link a device, scan this": "افتح WhatsApp، الأجهزة المرتبطة، ربط جهاز، وامسح هذا الرمز",
     "QR code to link WhatsApp": "رمز QR لربط WhatsApp",
     "The QR code is not ready yet. It refreshes every 15 seconds.": "رمز QR غير جاهز بعد. يتجدد كل 15 ثانية.",
+    "The QR code ran out before it was scanned, or WhatsApp dropped the link. Start the session for a new QR code.": "انتهت صلاحية رمز QR قبل مسحه، أو قطع WhatsApp الربط. ابدأ الجلسة للحصول على رمز QR جديد.",
     "Link with a phone number": "اربط برقم الهاتف",
     "WhatsApp number to link": "رقم WhatsApp المراد ربطه",
     "Get a pairing code": "احصل على رمز الربط",

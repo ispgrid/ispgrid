@@ -2014,6 +2014,7 @@
     "Open WhatsApp, Linked devices, Link a device, scan this": "Buka WhatsApp, Perangkat tertaut, Tautkan perangkat, pindai ini",
     "QR code to link WhatsApp": "Kode QR untuk menautkan WhatsApp",
     "The QR code is not ready yet. It refreshes every 15 seconds.": "Kode QR belum siap. Diperbarui setiap 15 detik.",
+    "The QR code ran out before it was scanned, or WhatsApp dropped the link. Start the session for a new QR code.": "Kode QR habis sebelum dipindai, atau WhatsApp memutus tautannya. Mulai sesi untuk kode QR baru.",
     "Link with a phone number": "Tautkan dengan nomor telepon",
     "WhatsApp number to link": "Nomor WhatsApp yang ditautkan",
     "Get a pairing code": "Dapatkan kode penautan",

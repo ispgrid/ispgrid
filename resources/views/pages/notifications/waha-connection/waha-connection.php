@@ -74,7 +74,7 @@ new #[Title('WhatsApp connection')] class extends Component
     }
 
     /**
-     * @return array{configured: bool, label: string, status: ?string, phone: ?string, name: ?string, connected: bool, canStart: bool, needsLink: bool}
+     * @return array{configured: bool, label: string, status: ?string, phone: ?string, name: ?string, connected: bool, canStart: bool, failed: bool, needsLink: bool}
      */
     #[Computed]
     public function state(): array
@@ -89,6 +89,7 @@ new #[Title('WhatsApp connection')] class extends Component
             'name' => $state->isConnected() ? $state->push_name : null,
             'connected' => $state->isConnected(),
             'canStart' => $state->reachable && in_array($state->status, ['STOPPED', 'FAILED'], true),
+            'failed' => $state->reachable && $state->status === 'FAILED',
             'needsLink' => $state->reachable && $state->status === 'SCAN_QR_CODE',
         ];
     }
@@ -120,7 +121,8 @@ new #[Title('WhatsApp connection')] class extends Component
     }
 
     /**
-     * Starts a stopped or failed session. Only on the operator's click: the panel never starts one by itself.
+     * Starts a stopped session, or restarts a failed one (WAHA still counts a failed session as running, so a
+     * start does nothing). Only on the operator's click: the panel never starts one by itself.
      */
     public function start(): void
     {
@@ -131,8 +133,10 @@ new #[Title('WhatsApp connection')] class extends Component
         }
 
         // A fresh WAHA has no session yet: it is made (with the panel's webhook) and started.
-        $this->call(function (WahaWhatsApp $provider): ?string {
-            $response = $provider->client()->start();
+        $failed = $this->state['failed'];
+
+        $this->call(function (WahaWhatsApp $provider) use ($failed): ?string {
+            $response = $failed ? $provider->client()->restart() : $provider->client()->start();
 
             if ($response->notFound()) {
                 return SessionState::register($provider) ? null : __('WAHA did not create the session.');

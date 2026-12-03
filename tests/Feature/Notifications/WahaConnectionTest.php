@@ -79,6 +79,17 @@ describe('connection page', function () {
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && str_ends_with($request->url(), '/api/sessions/default/start'));
     });
 
+    it('restarts a failed session, which WAHA still counts as running, for a fresh QR', function () {
+        Http::fake(['*/api/sessions/default' => Http::response(['status' => 'FAILED']), '*' => Http::response([], 201)]);
+
+        Livewire::actingAs($this->admin)->test('pages::notifications.waha-connection')
+            ->assertSee('The QR code ran out before it was scanned, or WhatsApp dropped the link.')
+            ->call('start')->assertDispatched('toast', message: 'Starting the session.', variant: 'success');
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && str_ends_with($request->url(), '/api/sessions/default/restart'));
+        Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/sessions/default/start'));
+    });
+
     it('offers Start for a session WAHA does not have yet, and creates it with the webhook', function () {
         Http::fake([
             '*/api/sessions/default/start' => Http::response(['message' => 'Session not found'], 404),

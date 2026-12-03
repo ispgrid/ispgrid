@@ -2014,6 +2014,7 @@
     "Open WhatsApp, Linked devices, Link a device, scan this": "Abra o WhatsApp, Aparelhos conectados, Conectar aparelho, leia este código",
     "QR code to link WhatsApp": "Código QR para vincular o WhatsApp",
     "The QR code is not ready yet. It refreshes every 15 seconds.": "O código QR ainda não está pronto. Ele atualiza a cada 15 segundos.",
+    "The QR code ran out before it was scanned, or WhatsApp dropped the link. Start the session for a new QR code.": "O código QR expirou antes de ser escaneado, ou o WhatsApp desfez a conexão. Inicie a sessão para um novo código QR.",
     "Link with a phone number": "Vincular com um número de telefone",
     "WhatsApp number to link": "Número de WhatsApp a vincular",
     "Get a pairing code": "Obter um código de pareamento",
