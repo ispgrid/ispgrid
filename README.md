@@ -59,8 +59,10 @@ a customer who is online is changed, their session is disconnected so the change
 - **Network:** NAS, pools, IP ranges with an IP inventory, address lists.
 - **Staff, roles and Activity log:** staff accounts with two-factor login and passkeys; an Admin role and a Technician
   role (or your own) that set what each person may see and do; who changed what, newest first.
-- **Notifications:** expiry reminders, recharge and welcome messages by SMS (MSG91, DLT templates) and WhatsApp
-  (wacrm), as rules you set up in the panel. Other providers can be added (see `CONTRIBUTING.md`).
+- **Notifications:** expiry reminders, recharge, payment and welcome messages by SMS (MSG91, DLT templates) and
+  WhatsApp (wacrm, the official API), as rules you set up in the panel. WAHA can send WhatsApp from your own number,
+  with the invoice or receipt PDF, paced like a person sending by hand; WhatsApp may ban a number used this way, so it
+  is optional and at your own risk. Other providers can be added (see `CONTRIBUTING.md`).
 - **Import:** plans and customers from CSV files (contact and billing columns included), checked by the same rules as
   the forms, in English only. [IMPORT.md](IMPORT.md) explains every column, step by step.
 - **Languages:** English and Hindi; each staff member picks their own. More can be added (see `CONTRIBUTING.md`).

@@ -44,10 +44,17 @@ customers, fills the values, stops duplicates, retries, logs and keeps keys secr
    - Only if the provider's templates cap the length of one value (India's DLT SMS rules allow 30 characters), also
      implement `App\Notifications\Contracts\LimitsValueLength`; values are then cut to `maxValueLength()`. Without
      it every value is sent whole.
+   - A provider without approved templates that sends the rule's own text (like WAHA) implements
+     `App\Notifications\Contracts\SendsRuleText` and returns no `templateFields()`: the rule form then asks for the
+     message text, and `$message->text` carries it filled in. One that can send files also implements
+     `App\Notifications\Contracts\SendsFiles` and gets the invoice or receipt PDF in `$message->attachments`.
+   - When the provider is not at fault (its server is down, or the service limits sending for a while), return
+     `SendResult::held($reason, $retryAfterSeconds)`: the message waits without using one of its tries.
 2. Register it in `AppServiceProvider` next to the built-ins: `$registry->registerProvider(YourProvider::class);`.
 3. Add an entry to the `providers` dataset in `tests/Feature/Notifications/ProviderContractTest.php` with fake
    responses for a sent message, a refusal that echoes the key back, and a rate limit of 30 seconds. Every contract
-   test must pass. Add a test of the exact request your API expects (see `WacrmWhatsAppTest.php`).
+   test must pass. Add a test of the exact request your API expects (see `WacrmWhatsAppTest.php`). A rule-text
+   provider has no template to put in that dataset: give it its own test file instead (see `WahaWhatsAppTest.php`).
 
 Checklist: no secret in any returned reason; no secret in URLs (use headers); values sent in the given order;
 the number sent in the format the API wants (`$message->to` is E.164, e.g. `+919876543210`).
