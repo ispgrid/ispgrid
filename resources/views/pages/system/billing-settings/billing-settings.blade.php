@@ -63,7 +63,7 @@
                     <x-ui.input wire:model="state" :label="__('State or region')" />
                     <x-ui.input wire:model="postal_code" :label="__('Postal code')" />
                     <x-ui.input wire:model="tax_number" :label="$tax_setup === 'india-gst' ? __('GSTIN') : __('Tax number')" />
-                    <x-ui.input wire:model="phone" :label="__('Phone')" />
+                    <x-ui.input type="tel" wire:model="phone" :label="__('Phone')" />
                     <x-ui.input wire:model="email" type="email" :label="__('Email')" />
                     <x-ui.input wire:model="website" :label="__('Website')" />
                 </div>

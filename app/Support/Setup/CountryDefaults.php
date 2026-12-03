@@ -6,8 +6,9 @@ use NumberFormatter;
 
 /**
  * The settings a country starts with on the setup page: currency (from the intl extension's region data), number
- * grouping, date format, phone numbers and the customer ID labels. Every value stays editable on the page and later
- * in App settings and Billing settings.
+ * grouping, invoice tax, date format, phone numbers, the customer ID labels and local payment methods, plus the
+ * country's own language when the panel has it.
+ * Every value stays editable on the page and later in App settings and Billing settings.
  */
 final readonly class CountryDefaults
 {
@@ -48,6 +49,14 @@ final readonly class CountryDefaults
         'UG' => ['+256', 9, 9, 'd/m/Y', 'TIN', ''],
         'TZ' => ['+255', 9, 9, 'd/m/Y', 'TIN', ''],
         'EG' => ['+20', 10, 10, 'd/m/Y', 'Tax ID', ''],
+        'IQ' => ['+964', 10, 10, 'd/m/Y', 'Tax ID', ''],
+        'JO' => ['+962', 9, 9, 'd/m/Y', 'Tax number', ''],
+        'LB' => ['+961', 7, 8, 'd/m/Y', 'VAT number', ''],
+        'LY' => ['+218', 9, 9, 'd/m/Y', 'Tax ID', ''],
+        'YE' => ['+967', 9, 9, 'd/m/Y', 'Tax ID', ''],
+        'MA' => ['+212', 9, 9, 'd/m/Y', 'ICE', ''],
+        'DZ' => ['+213', 9, 9, 'd/m/Y', 'NIF', ''],
+        'TN' => ['+216', 8, 8, 'd/m/Y', 'Tax ID', ''],
         'ID' => ['+62', 9, 12, 'd/m/Y', 'NPWP', ''],
         'MY' => ['+60', 9, 10, 'd/m/Y', 'SST number', ''],
         'SG' => ['+65', 8, 8, 'd/m/Y', 'GST number', ''],
@@ -60,7 +69,56 @@ final readonly class CountryDefaults
     ];
 
     /** Countries that group digits in lakhs and crores (12,34,567). */
-    private const INDIAN_GROUPING = ['IN', 'NP', 'BD'];
+    private const INDIAN_GROUPING = ['IN', 'NP', 'BD', 'PK'];
+
+    /** Countries that group with dots and use a decimal comma (1.234.567,00). */
+    private const DOT_GROUPING = ['BR', 'ID'];
+
+    /** The country's own language, when the panel has it. The setup page mentions it but never switches to it. */
+    private const LANGUAGES = [
+        'IN' => 'hi', 'BD' => 'bn', 'BR' => 'pt_BR', 'ID' => 'id', 'PK' => 'ur',
+        'SA' => 'ar', 'AE' => 'ar', 'QA' => 'ar', 'OM' => 'ar', 'KW' => 'ar', 'BH' => 'ar', 'EG' => 'ar', 'IQ' => 'ar',
+        'JO' => 'ar', 'LB' => 'ar', 'LY' => 'ar', 'YE' => 'ar', 'MA' => 'ar', 'DZ' => 'ar', 'TN' => 'ar',
+    ];
+
+    /** Symbols that replace the intl one: the invoice PDF font has no taka sign, and Tk is how bills write it. */
+    private const SYMBOLS = ['BD' => 'Tk'];
+
+    /** Decimals that replace the intl ones: rupiah and Pakistani rupee prices and bills carry no cents. */
+    private const DECIMALS = ['ID' => 0, 'PK' => 0];
+
+    /**
+     * The one tax ISP bills carry (name and rate in %), for countries where it is known: Bangladesh charges VAT at the
+     * reduced 5% on internet service, Indonesia charges PPN at 12% on a base of 11/12 of the price, which is 11% of
+     * the price, and Pakistan's provinces charge sales tax on internet at 19.5%. Arab countries with a VAT or sales
+     * tax get its standard rate; Iraq's 20% telecom tax is left out while its courts and ministries disagree on it.
+     * India has its own GST step.
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const TAXES = [
+        'BD' => ['VAT', '5'], 'ID' => ['PPN', '11'], 'PK' => ['Sales tax', '19.5'],
+        'SA' => ['VAT', '15'], 'AE' => ['VAT', '5'], 'OM' => ['VAT', '5'], 'BH' => ['VAT', '10'], 'EG' => ['VAT', '14'],
+        'JO' => ['Sales tax', '16'], 'LB' => ['VAT', '11'], 'MA' => ['VAT', '20'], 'DZ' => ['VAT', '19'], 'TN' => ['VAT', '19'],
+    ];
+
+    /**
+     * The staff payment methods that only make sense in one country (wallets and national payment apps). The setup
+     * page turns on the chosen country's and turns off the others'.
+     *
+     * @var array<string, list<string>>
+     */
+    public const LOCAL_PAYMENT_METHODS = [
+        'IN' => ['UPI'],
+        'BD' => ['bKash', 'Nagad'],
+        'BR' => ['Pix', 'Boleto'],
+        'ID' => ['QRIS', 'DANA', 'GoPay', 'OVO'],
+        'PK' => ['JazzCash', 'Easypaisa'],
+        'SA' => ['mada', 'SADAD'],
+        'EG' => ['Fawry', 'Vodafone Cash', 'InstaPay'],
+        'JO' => ['CliQ', 'eFAWATEERcom'],
+        'IQ' => ['ZainCash', 'Qi Card'],
+    ];
 
     public function __construct(
         public string $country,
@@ -74,6 +132,9 @@ final readonly class CountryDefaults
         public int $phoneMax,
         public string $taxIdLabel,
         public string $businessIdLabel,
+        public ?string $locale = null,
+        public string $taxName = 'VAT',
+        public string $taxRate = '',
     ) {}
 
     public static function for(string $country): self
@@ -81,19 +142,28 @@ final readonly class CountryDefaults
         $country = strtoupper($country);
         [$phoneCode, $phoneMin, $phoneMax, $dateFormat, $taxIdLabel, $businessIdLabel] = self::COUNTRIES[$country] ?? ['', 10, 10, 'd/m/Y', 'Tax ID', ''];
         $currency = new NumberFormatter('en_'.$country, NumberFormatter::CURRENCY);
+        $locale = self::LANGUAGES[$country] ?? null;
+        [$taxName, $taxRate] = self::TAXES[$country] ?? ['VAT', ''];
 
         return new self(
             country: $country,
             currencyCode: (string) $currency->getTextAttribute(NumberFormatter::CURRENCY_CODE),
-            currencySymbol: (string) $currency->getSymbol(NumberFormatter::CURRENCY_SYMBOL),
-            currencyDecimals: max(0, min(3, (int) $currency->getAttribute(NumberFormatter::FRACTION_DIGITS))),
-            numberGrouping: in_array($country, self::INDIAN_GROUPING, true) ? 'indian' : 'international',
+            currencySymbol: self::SYMBOLS[$country] ?? (string) $currency->getSymbol(NumberFormatter::CURRENCY_SYMBOL),
+            currencyDecimals: self::DECIMALS[$country] ?? max(0, min(3, (int) $currency->getAttribute(NumberFormatter::FRACTION_DIGITS))),
+            numberGrouping: match (true) {
+                in_array($country, self::INDIAN_GROUPING, true) => 'indian',
+                in_array($country, self::DOT_GROUPING, true) => 'dot',
+                default => 'international',
+            },
             dateFormat: $dateFormat,
             phoneCode: $phoneCode,
             phoneMin: $phoneMin,
             phoneMax: $phoneMax,
             taxIdLabel: $taxIdLabel,
             businessIdLabel: $businessIdLabel,
+            locale: $locale !== null && array_key_exists($locale, (array) config('app.locales')) ? $locale : null,
+            taxName: $taxName,
+            taxRate: $taxRate,
         );
     }
 

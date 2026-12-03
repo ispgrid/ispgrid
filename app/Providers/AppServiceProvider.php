@@ -46,6 +46,7 @@ use App\Support\Addons\CustomerCards;
 use App\Support\Addons\CustomerFormTabs;
 use App\Support\Addons\CustomerTabs;
 use App\Support\Currency;
+use App\Support\IsolatingTranslator;
 use App\Support\Navigation\Navigation;
 use App\Support\Navigation\NavItem;
 use App\Support\Permissions;
@@ -61,6 +62,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\Translator;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View as ViewInstance;
 use Laravel\Passkeys\Passkeys;
@@ -73,6 +75,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->extend('translator', fn (Translator $translator): IsolatingTranslator => IsolatingTranslator::from($translator));
         $this->app->singleton(SessionKeepers::class);
         $this->app->scoped(Currency::class, fn (): Currency => Currency::fromSettings());
         $this->app->singleton(AddonSettings::class);

@@ -92,7 +92,19 @@ return [
     'locales' => [
         'en' => 'English',
         'hi' => 'हिन्दी',
+        'bn' => 'বাংলা',
+        'pt_BR' => 'Português (Brasil)',
+        'id' => 'Bahasa Indonesia',
+        'ur' => 'اردو',
+        'ar' => 'العربية',
     ],
+
+    /*
+    | Languages written right to left. Pages in these languages get dir="rtl", and the views use logical
+    | classes (ms-, pe-, start-, text-end) so the layout mirrors.
+    */
+
+    'rtl_locales' => ['ur', 'ar'],
 
     /*
     |--------------------------------------------------------------------------

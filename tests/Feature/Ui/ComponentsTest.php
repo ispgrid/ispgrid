@@ -111,6 +111,24 @@ it('marks the label of a required field with an asterisk', function (string $com
         ->assertDontSee('aria-hidden="true"> *</span>', false);
 })->with(['input', 'select', 'textarea']);
 
+it('keeps English-only, phone, email and number fields left to right in right-to-left pages', function (string $blade) {
+    $this->blade($blade)->assertSee('dir="ltr"', false);
+})->with([
+    'English only' => '<x-ui.input name="username" label="Username" english />',
+    'phone' => '<x-ui.input name="mobile" label="Mobile" type="tel" />',
+    'email' => '<x-ui.input name="email" label="Email" type="email" />',
+    'number' => '<x-ui.input name="limit" label="Limit" type="number" />',
+]);
+
+it('lets plain text fields follow the page direction', function () {
+    $this->blade('<x-ui.input name="company" label="Company" />')->assertDontSee('dir="ltr"', false);
+});
+
+it('mirrors only the icons that point a reading direction in right-to-left pages', function () {
+    $this->blade('<x-ui.icon name="arrow-uturn-left" />')->assertSee('rtl:-scale-x-100', false);
+    $this->blade('<x-ui.icon name="home" />')->assertDontSee('rtl:-scale-x-100', false);
+});
+
 it('keeps an English-only field in English and warns while non-English text is typed', function () {
     $this->blade('<x-ui.input name="username" label="Username" english />')
         ->assertSee('lang="en"', false)

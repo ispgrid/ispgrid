@@ -27,6 +27,16 @@
     unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+A830-A839, U+A8E0-A8FF;
 }
 
+/* Bengali text, the same way. It also has the danda (U+0964-0965) that Bengali shares with Devanagari. */
+@font-face {
+    font-family: 'Noto Sans Bengali';
+    src: url('../fonts/NotoSansBengali.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+25CC;
+}
+
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('../fonts/JetBrainsMono.ttf') format('truetype');
@@ -36,7 +46,7 @@
 }
 
 @theme {
-    --font-sans: 'Geist', 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Geist', 'Noto Sans Devanagari', 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     /* Brand palette. Signal Green is too light for text on white (2.3:1): use Deep Green there. */
@@ -57,6 +67,11 @@
     --color-zinc-800: #262626;
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
+}
+
+/* On a Bengali page the danda comes from the Bengali font, so the page does not also download the Devanagari one. */
+:root:lang(bn) {
+    --font-sans: 'Geist', 'Noto Sans Bengali', 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
 @layer base {
@@ -81,4 +96,12 @@
 
 [x-cloak] {
     display: none !important;
+}
+
+/* In right-to-left pages a value that starts with a number and goes on in Latin letters ("0 B", "25 Mbps",
+   "+91 98...") would read backwards ("B 0", "Mbps 25"). A left-to-right mark before the value keeps it in reading
+   order; Arabic and Urdu text after the mark still runs right to left, and the cell keeps its alignment. Only
+   text-only cells get it, so the mark never adds a line or a flex gap. */
+[dir="rtl"] :is(td, td a, dd, .tabular-nums):not(.flex, .inline-flex, .grid, :has(> *))::before {
+    content: "\200E";
 }

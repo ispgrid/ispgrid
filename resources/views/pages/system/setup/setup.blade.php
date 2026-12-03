@@ -25,7 +25,7 @@
             <x-ui.card class="grid grid-cols-1 gap-5">
                 <div>
                     <x-ui.heading>{{ __('Country and ISP') }}</x-ui.heading>
-                    <x-ui.text muted class="mt-1">{{ __('The country fills the currency, dates, phone numbers and ID labels below. Check them before saving.') }}</x-ui.text>
+                    <x-ui.text muted class="mt-1">{{ __('The country fills the currency, tax, dates, phone numbers and ID labels below. Check them before saving.') }}</x-ui.text>
                 </div>
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-ui.select wire:model.live="country" :label="__('Country')" :options="$this->countries" required />
@@ -33,6 +33,13 @@
                     <x-ui.select wire:model="locale" :label="__('Panel language')" :options="$this->languages" />
                     <x-ui.select wire:model="date_format" :label="__('Date format')" :options="$this->dateFormats" />
                 </div>
+                @if ($this->countryNotes !== [])
+                    <x-ui.alert>
+                        @foreach ($this->countryNotes as $note)
+                            <p>{{ $note }}</p>
+                        @endforeach
+                    </x-ui.alert>
+                @endif
             </x-ui.card>
 
             <x-ui.card class="grid grid-cols-1 gap-5">
@@ -43,12 +50,18 @@
                     <x-ui.input wire:model="currency_decimals" type="number" min="0" max="3" :label="__('Decimals')" />
                     <x-ui.select wire:model="number_grouping" :label="__('Number grouping')" :options="$this->groupings" />
                 </div>
+                @if ($country !== 'IN')
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-4">
+                        <x-ui.input wire:model="tax_name" maxlength="40" :label="__('Tax name')" :description="__('e.g. VAT or Sales tax')" />
+                        <x-ui.input wire:model="tax_rate" inputmode="decimal" :label="__('Rate (%)')" :description="__('Added to invoices. Leave empty for no tax.')" />
+                    </div>
+                @endif
             </x-ui.card>
 
             <x-ui.card class="grid grid-cols-1 gap-5">
                 <x-ui.heading>{{ __('Customer details') }}</x-ui.heading>
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                    <x-ui.input wire:model="phone_country_code" :label="__('Phone country code')" placeholder="+91" />
+                    <x-ui.input type="tel" wire:model="phone_country_code" :label="__('Phone country code')" placeholder="+91" />
                     <x-ui.input wire:model="phone_digits" type="number" min="4" max="15" :label="__('Phone number digits')" :description="__('Without the country code.')" />
                     <x-ui.input wire:model="phone_digits_min" type="number" min="4" max="15" :label="__('Shortest phone number')" :description="__('Leave empty when every number has the full length.')" />
                     <x-ui.input wire:model="tax_id_label" :label="__('Tax ID label')" :description="__('Leave empty to hide the field.')" />
@@ -303,7 +316,7 @@
             <x-ui.text muted>{{ __('Next, when you need them:') }}</x-ui.text>
             <ul class="grid list-disc grid-cols-1 gap-1 ps-5 text-sm">
                 @foreach ($this->nextPages as $route => $label)
-                    <li><button type="button" class="text-left underline underline-offset-2 hover:no-underline" wire:click="finish('{{ $route }}')">{{ $label }}</button></li>
+                    <li><button type="button" class="text-start underline underline-offset-2 hover:no-underline" wire:click="finish('{{ $route }}')">{{ $label }}</button></li>
                 @endforeach
             </ul>
             <x-ui.text muted>{{ __('Opening one of these finishes the setup.') }}</x-ui.text>

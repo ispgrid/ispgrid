@@ -11,6 +11,13 @@ use InvalidArgumentException;
 final class Heroicons
 {
     /**
+     * Icons that point along the reading direction.
+     *
+     * @var list<string>
+     */
+    private const DIRECTIONAL = ['arrow-right-start-on-rectangle', 'arrow-uturn-left'];
+
+    /**
      * @var array<string, list<string>>
      */
     private const PATHS = [
@@ -74,5 +81,13 @@ final class Heroicons
     public static function paths(string $name): array
     {
         return self::PATHS[$name] ?? throw new InvalidArgumentException("Unknown icon [{$name}].");
+    }
+
+    /**
+     * Whether the icon points a reading direction (back, log out), so right-to-left languages show it mirrored.
+     */
+    public static function pointsDirection(string $name): bool
+    {
+        return in_array($name, self::DIRECTIONAL, true);
     }
 }

@@ -40,6 +40,14 @@ class SetLocale
     }
 
     /**
+     * The writing direction of a language, for the dir attribute on the page: rtl for Urdu and Arabic, else ltr.
+     */
+    public static function direction(?string $locale = null): string
+    {
+        return in_array($locale ?? App::getLocale(), (array) config('app.rtl_locales'), true) ? 'rtl' : 'ltr';
+    }
+
+    /**
      * @phpstan-assert-if-true string $locale
      */
     private static function ships(?string $locale): bool

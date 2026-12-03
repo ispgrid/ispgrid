@@ -38,7 +38,7 @@ it('builds the IPoE login page with the ISP name and phone, in the panel languag
     expect($html)
         ->toContain('Linkio Broadband')
         ->toContain('href="tel:+919876543210"')
-        ->toContain('<html lang="hi">')
+        ->toContain('<html lang="hi" dir="ltr">')
         ->toContain(__('This connection is not set up correctly', [], 'hi'))
         ->not->toContain('This connection is not set up correctly')
         ->and(App::getLocale())->toBe('en');

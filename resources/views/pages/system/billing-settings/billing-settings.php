@@ -177,6 +177,7 @@ new #[Title('Billing')] class extends Component
         return [
             'indian' => __('12,34,567.00 (Indian)'),
             'international' => __('1,234,567.00 (International)'),
+            'dot' => __('1.234.567,00 (Dot)'),
         ];
     }
 

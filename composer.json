@@ -61,7 +61,7 @@
             "@php artisan key:generate",
             "@php artisan migrate --force",
             "@php artisan db:seed --force",
-            "npm install",
+            "npm ci",
             "npm run build"
         ],
         "dev": [

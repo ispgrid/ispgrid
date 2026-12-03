@@ -22,13 +22,13 @@
         <label for="{{ $id }}" class="text-sm font-medium">{{ $label }}@if ($required)<span class="text-red-600 dark:text-red-400" aria-hidden="true"> *</span>@endif</label>
     @endif
 
-    <div class="relative" @if ($viewable) x-data="{ visible: false }" @endif>
+    <div class="relative" @if ($english || in_array($type, ['email', 'number', 'tel', 'url'], true)) dir="ltr" @endif @if ($viewable) x-data="{ visible: false }" @endif>
         <input
             id="{{ $id }}"
             @if ($name) name="{{ $name }}" @endif
             type="{{ $type }}"
             @if ($viewable) x-bind:type="visible ? 'text' : 'password'" @endif
-            @if ($english) lang="en" dir="ltr" spellcheck="false" autocapitalize="off" x-on:input="notEnglish = /[^\x20-\x7E]/.test($event.target.value)" @endif
+            @if ($english) lang="en" spellcheck="false" autocapitalize="off" x-on:input="notEnglish = /[^\x20-\x7E]/.test($event.target.value)" @endif
             @if ($error) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif
             {{ $attributes->except('id')->class([
                 'block w-full rounded-lg border bg-white px-3 py-2 text-sm text-zinc-900 shadow-xs placeholder:text-zinc-400 focus:outline-2 focus:outline-offset-1 focus:outline-deep-green dark:focus:outline-signal disabled:opacity-60 dark:bg-zinc-800 dark:text-white',
