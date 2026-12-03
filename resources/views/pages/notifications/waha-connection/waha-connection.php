@@ -11,6 +11,7 @@ use App\Notifications\Waha\SessionState;
 use App\Notifications\Waha\WahaClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -57,24 +58,16 @@ new #[Title('WhatsApp connection')] class extends Component
             return;
         }
 
-        try {
-            $session = $client->session();
+        $session = SessionState::read($client, $now);
 
-            if (! $session->successful() || ! is_array($session->json())) {
-                SessionState::unreachable($now);
-
-                return;
-            }
-
-            SessionState::apply($session->json(), $now);
-
-            if (($session->json('status')) === 'SCAN_QR_CODE') {
+        if (($session['status'] ?? null) === 'SCAN_QR_CODE') {
+            try {
                 $qr = $client->qr();
                 $data = $qr->json('data');
                 $this->qr = $qr->successful() && is_string($data) ? 'data:'.($qr->json('mimetype') ?: 'image/png').';base64,'.$data : null;
+            } catch (ConnectionException) {
+                $this->qr = null;
             }
-        } catch (ConnectionException) {
-            SessionState::unreachable($now);
         }
 
         unset($this->state);
@@ -137,7 +130,16 @@ new #[Title('WhatsApp connection')] class extends Component
             return;
         }
 
-        $this->call(fn (WahaClient $client) => $client->start(), __('Starting the session.'));
+        // A fresh WAHA has no session yet: it is made (with the panel's webhook) and started.
+        $this->call(function (WahaWhatsApp $provider): ?string {
+            $response = $provider->client()->start();
+
+            if ($response->notFound()) {
+                return SessionState::register($provider) ? null : __('WAHA did not create the session.');
+            }
+
+            return self::refused($response);
+        }, __('Starting the session.'));
     }
 
     /**
@@ -146,21 +148,21 @@ new #[Title('WhatsApp connection')] class extends Component
     public function logout(): void
     {
         $this->authorize('manage-notification-providers');
-        $this->call(fn (WahaClient $client) => $client->logout(), __('Logged out. Link a number to send again.'));
+        $this->call(fn (WahaWhatsApp $provider): ?string => self::refused($provider->client()->logout()), __('Logged out. Link a number to send again.'));
         $this->dispatch('modal-close', name: 'waha-logout');
     }
 
     /**
-     * @param  Closure(WahaClient): mixed  $action
+     * @param  Closure(WahaWhatsApp): ?string  $action  what WAHA refused, or null when it did it
      */
     private function call(Closure $action, string $done): void
     {
-        $client = $this->client();
+        $provider = $this->provider();
 
         try {
-            if ($client !== null) {
-                $action($client);
-                $this->toast($done);
+            if ($provider !== null) {
+                $refused = $action($provider);
+                $refused === null ? $this->toast($done) : $this->toast($refused, 'danger');
             }
         } catch (ConnectionException) {
             $this->toast(__('Cannot reach the WAHA server.'), 'danger');
@@ -169,7 +171,17 @@ new #[Title('WhatsApp connection')] class extends Component
         $this->refresh();
     }
 
+    private static function refused(Response $response): ?string
+    {
+        return $response->successful() ? null : __('WAHA did not do it: HTTP :status.', ['status' => $response->status()]);
+    }
+
     private function client(): ?WahaClient
+    {
+        return $this->provider()?->client();
+    }
+
+    private function provider(): ?WahaWhatsApp
     {
         $settings = NotificationProvider::settingsFor(WahaWhatsApp::key());
 
@@ -179,6 +191,6 @@ new #[Title('WhatsApp connection')] class extends Component
 
         $provider = app(NotificationRegistry::class)->makeProvider(WahaWhatsApp::key(), $settings);
 
-        return $provider instanceof WahaWhatsApp ? $provider->client() : null;
+        return $provider instanceof WahaWhatsApp ? $provider : null;
     }
 };

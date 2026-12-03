@@ -70,6 +70,7 @@ describe('providers page', function () {
 
         expect(NotificationProvider::enabledKeys())->toBe([])
             ->and(NotificationProvider::settingsFor('waha'))->not->toHaveKey('risk_accepted_at');
+        Http::assertNothingSent();
     });
 
     it('links the install page in a new tab and shows the session state', function () {

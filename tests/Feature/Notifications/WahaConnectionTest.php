@@ -79,6 +79,41 @@ describe('connection page', function () {
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && str_ends_with($request->url(), '/api/sessions/default/start'));
     });
 
+    it('offers Start for a session WAHA does not have yet, and creates it with the webhook', function () {
+        Http::fake([
+            '*/api/sessions/default/start' => Http::response(['message' => 'Session not found'], 404),
+            '*/api/sessions/default' => Http::response(['message' => 'Session not found'], 404),
+            '*/api/sessions' => Http::response(['name' => 'default', 'status' => 'STARTING'], 201),
+        ]);
+
+        Livewire::actingAs($this->admin)->test('pages::notifications.waha-connection')
+            ->assertSee('Stopped')->assertDontSee('Cannot reach the WAHA server')->assertSee('Start the session')
+            ->call('start')->assertDispatched('toast', message: 'Starting the session.', variant: 'success');
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && str_ends_with($request->url(), '/api/sessions')
+            && $request['name'] === 'default' && $request['start'] === true
+            && $request['config']['webhooks'][0]['url'] === route('waha.webhook'));
+    });
+
+    it('only says it started or logged out when WAHA did', function () {
+        Http::fake(['*/api/sessions/default' => Http::response(['status' => 'STOPPED']), '*' => Http::response(['message' => 'boom'], 500)]);
+
+        Livewire::actingAs($this->admin)->test('pages::notifications.waha-connection')
+            ->call('start')->assertNotDispatched('toast', message: 'Starting the session.', variant: 'success')
+            ->assertDispatched('toast', message: 'WAHA did not do it: HTTP 500.', variant: 'danger')
+            ->call('logout')->assertNotDispatched('toast', message: 'Logged out. Link a number to send again.', variant: 'success');
+    });
+
+    it('says the API key is refused, not that WAHA cannot be reached', function () {
+        Http::fake(['*/api/sessions/default' => Http::response(['message' => 'Unauthorized'], 401)]);
+
+        Livewire::actingAs($this->admin)->test('pages::notifications.waha-connection')
+            ->assertSee('WAHA refused the API key.')->assertDontSee('Cannot reach the WAHA server');
+
+        $this->artisan('waha:check');
+        expect(WahaStatus::current()->label())->toBe('WAHA refused the API key.');
+    });
+
     it('logs out only when asked, never on opening the page', function () {
         Http::fake(['*/api/sessions/default' => Http::response(['status' => 'WORKING']), '*' => Http::response([], 201)]);
 

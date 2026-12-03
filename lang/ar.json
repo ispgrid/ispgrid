@@ -2040,5 +2040,8 @@
     "On another server": "على خادم آخر",
     "This panel's IP address, as the WAHA server sees it": "عنوان IP لهذه اللوحة كما يراه خادم WAHA",
     "Run this on the other server as root. It prints the WAHA address and API key to paste under Providers.": "شغّل هذا على الخادم الآخر بصلاحية root. يطبع عنوان WAHA ومفتاح API لتلصقهما في المزوّدين.",
-    "Install WAHA": "تثبيت WAHA"
+    "Install WAHA": "تثبيت WAHA",
+    "WAHA refused the API key.": "رفض WAHA مفتاح API.",
+    "WAHA did not create the session.": "لم ينشئ WAHA الجلسة.",
+    "WAHA did not do it: HTTP :status.": "لم يفعل WAHA ذلك: HTTP :status."
 }

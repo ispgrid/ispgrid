@@ -2040,5 +2040,8 @@
     "On another server": "Em outro servidor",
     "This panel's IP address, as the WAHA server sees it": "O endereço IP deste painel, como o servidor WAHA o vê",
     "Run this on the other server as root. It prints the WAHA address and API key to paste under Providers.": "Execute isto no outro servidor como root. Ele mostra o endereço e a chave de API do WAHA para colar em Provedores.",
-    "Install WAHA": "Instalar o WAHA"
+    "Install WAHA": "Instalar o WAHA",
+    "WAHA refused the API key.": "O WAHA recusou a chave de API.",
+    "WAHA did not create the session.": "O WAHA não criou a sessão.",
+    "WAHA did not do it: HTTP :status.": "O WAHA não fez isso: HTTP :status."
 }

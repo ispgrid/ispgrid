@@ -12,7 +12,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 
 #[Signature('waha:check')]
@@ -28,19 +27,7 @@ class CheckWaha extends Command
             return self::SUCCESS;
         }
 
-        $now = CarbonImmutable::now();
-
-        try {
-            $response = $provider->client()->session();
-        } catch (ConnectionException) {
-            $response = null;
-        }
-
-        match (true) {
-            $response !== null && $response->successful() && is_array($response->json()) => SessionState::apply($response->json(), $now),
-            $response !== null && $response->notFound() => SessionState::apply(['status' => 'STOPPED'], $now),
-            default => SessionState::unreachable($now),
-        };
+        SessionState::read($provider->client(), CarbonImmutable::now());
 
         $this->checkDisk((string) ($config->settings['base_url'] ?? ''));
 

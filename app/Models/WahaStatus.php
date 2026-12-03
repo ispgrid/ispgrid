@@ -109,6 +109,7 @@ class WahaStatus extends Model
             'STARTING' => __('Starting'),
             'STOPPED' => __('Stopped'),
             'FAILED' => __('Failed'),
+            SessionState::KEY_REFUSED => __('WAHA refused the API key.'),
             null => __('Not checked yet'),
             default => $this->status,
         };

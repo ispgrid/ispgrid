@@ -2040,5 +2040,8 @@
     "On another server": "दूसरे सर्वर पर",
     "This panel's IP address, as the WAHA server sees it": "इस पैनल का IP पता, जैसा WAHA सर्वर उसे देखता है",
     "Run this on the other server as root. It prints the WAHA address and API key to paste under Providers.": "इसे दूसरे सर्वर पर root के रूप में चलाएँ। यह WAHA का पता और API key दिखाता है, जिन्हें Providers में पेस्ट करें।",
-    "Install WAHA": "WAHA इंस्टॉल करें"
+    "Install WAHA": "WAHA इंस्टॉल करें",
+    "WAHA refused the API key.": "WAHA ने API key नहीं मानी।",
+    "WAHA did not create the session.": "WAHA ने सेशन नहीं बनाया।",
+    "WAHA did not do it: HTTP :status.": "WAHA ने यह नहीं किया: HTTP :status।"
 }

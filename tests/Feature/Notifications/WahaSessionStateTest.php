@@ -134,6 +134,52 @@ it('registers the panel webhook on the session', function () {
         && $request['config']['webhooks'][0]['hmac']['key'] === $secret);
 });
 
+it('leaves a session that already has the panel webhook alone', function () {
+    Http::fake(['*/api/sessions/default' => Http::response(['name' => 'default', 'status' => 'WORKING', 'config' => [
+        'webhooks' => [['url' => route('waha.webhook'), 'events' => ['session.status'], 'hmac' => ['key' => 'hook-secret-key']]],
+    ]])]);
+
+    expect(SessionState::register(new WahaWhatsApp(['base_url' => 'http://waha.example.test:3000', 'api_key' => 'waha_key'])))->toBeTrue();
+
+    Http::assertNotSent(fn (Request $request): bool => $request->method() !== 'GET');
+});
+
+it('keeps the operator\'s own webhooks and settings when adding the panel one', function () {
+    Http::fake(['*/api/sessions/default' => Http::response(['name' => 'default', 'status' => 'WORKING', 'config' => [
+        'proxy' => ['server' => 'proxy.example.test:3128'],
+        'webhooks' => [['url' => 'https://crm.example.test/hook', 'events' => ['message']]],
+    ]])]);
+
+    expect(SessionState::register(new WahaWhatsApp(['base_url' => 'http://waha.example.test:3000', 'api_key' => 'waha_key'])))->toBeTrue();
+
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
+        && $request['config']['proxy']['server'] === 'proxy.example.test:3128'
+        && count($request['config']['webhooks']) === 2
+        && $request['config']['webhooks'][0]['url'] === 'https://crm.example.test/hook'
+        && $request['config']['webhooks'][1]['url'] === route('waha.webhook'));
+});
+
+it('does not restart a session WhatsApp is limiting to add the webhook', function () {
+    WahaStatus::current()->update(['limited_until' => now()->addHour(), 'limited_kind' => 'timelock']);
+    Http::fake(['*/api/sessions/default' => Http::response(['name' => 'default', 'status' => 'WORKING', 'config' => []])]);
+
+    expect(SessionState::register(new WahaWhatsApp(['base_url' => 'http://waha.example.test:3000', 'api_key' => 'waha_key'])))->toBeFalse();
+
+    Http::assertNotSent(fn (Request $request): bool => $request->method() === 'PUT');
+});
+
+it('creates and starts the session, with the webhook, on a WAHA that has none', function () {
+    Http::fake([
+        '*/api/sessions/default' => Http::response(['message' => 'Session not found'], 404),
+        '*/api/sessions' => Http::response(['name' => 'default'], 201),
+    ]);
+
+    expect(SessionState::register(new WahaWhatsApp(['base_url' => 'http://waha.example.test:3000', 'api_key' => 'waha_key'])))->toBeTrue();
+
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && str_ends_with($request->url(), '/api/sessions')
+        && $request['start'] === true && $request['config']['webhooks'][0]['hmac']['key'] === 'hook-secret-key');
+});
+
 it('reports a refused webhook registration without throwing', function () {
     Http::fake(fn () => throw new ConnectionException('Connection refused'));
 

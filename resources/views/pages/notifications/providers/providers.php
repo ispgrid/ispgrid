@@ -164,7 +164,7 @@ new #[Title('Notification providers')] class extends Component
         $this->load($key, $fields);
         unset($this->providers, $this->waha);
 
-        if ($key === WahaWhatsApp::key() && ! $this->registerWahaWebhook($stored)) {
+        if ($key === WahaWhatsApp::key() && $enabled && ! $this->registerWahaWebhook($stored)) {
             $this->toast(__('Saved, but WAHA did not take the webhook. Disconnects show within a minute instead.'), 'danger');
 
             return;

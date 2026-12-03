@@ -85,19 +85,23 @@ final readonly class WahaClient
     }
 
     /**
-     * Points the session's webhook at the panel: session.status events, signed with the panel's key (HMAC SHA-512).
+     * Makes the session and starts it, with its config: a fresh WAHA has none until one is made.
+     *
+     * @param  array<string, mixed>  $config
      */
-    public function configureWebhook(string $url, string $hmacKey): Response
+    public function create(array $config): Response
     {
-        return $this->http()->put('api/sessions/'.rawurlencode($this->session), [
-            'config' => [
-                'webhooks' => [[
-                    'url' => $url,
-                    'events' => ['session.status'],
-                    'hmac' => ['key' => $hmacKey],
-                ]],
-            ],
-        ]);
+        return $this->http()->post('api/sessions', ['name' => $this->session, 'start' => true, 'config' => $config]);
+    }
+
+    /**
+     * Replaces the session's whole config. WAHA restarts a running session to apply it.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    public function updateConfig(array $config): Response
+    {
+        return $this->http()->put('api/sessions/'.rawurlencode($this->session), ['config' => $config]);
     }
 
     private function http(): PendingRequest

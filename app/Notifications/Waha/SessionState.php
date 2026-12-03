@@ -6,6 +6,7 @@ use App\Models\WahaStatus;
 use App\Notifications\OperatorAlerts;
 use App\Notifications\Providers\WahaWhatsApp;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -18,6 +19,42 @@ final class SessionState
 {
     /** A blip shorter than this shows no red bar and sends no alert. */
     public const DOWN_GRACE_SECONDS = 120;
+
+    /** The status kept when WAHA answers 401 or 403: the panel's API key is wrong, WAHA itself is fine. */
+    public const KEY_REFUSED = 'KEY_REFUSED';
+
+    /**
+     * Reads the session from WAHA and keeps the state: the minute check and the connection page. A session WAHA does
+     * not have (404, a fresh WAHA) reads as stopped, so the operator can start it. Returns the reading when there is one.
+     *
+     * @return ?array<string, mixed>
+     */
+    public static function read(WahaClient $client, CarbonImmutable $now): ?array
+    {
+        try {
+            $response = $client->session();
+        } catch (ConnectionException) {
+            self::unreachable($now);
+
+            return null;
+        }
+
+        $session = $response->successful() && is_array($response->json()) ? $response->json() : match (true) {
+            $response->notFound() => ['status' => 'STOPPED'],
+            in_array($response->status(), [401, 403], true) => ['status' => self::KEY_REFUSED],
+            default => null,
+        };
+
+        if ($session === null) {
+            self::unreachable($now);
+
+            return null;
+        }
+
+        self::apply($session, $now);
+
+        return $session;
+    }
 
     /**
      * A reading of the session: GET /api/sessions/{name}, or a session.status event's payload with the event's "me".
@@ -63,8 +100,10 @@ final class SessionState
     }
 
     /**
-     * Points the session's webhook at the panel with a key made here. False when WAHA did not take it; the minute
-     * check still notices a disconnect then.
+     * Points the session's webhook at the panel with a key made here, making and starting the session when WAHA has
+     * none. WAHA restarts a running session to change its config, so a session that already has the webhook is left
+     * alone, the operator's own webhooks and settings are kept, and nothing changes while WhatsApp limits the number.
+     * False when WAHA did not take it; the minute check still notices a disconnect then.
      */
     public static function register(WahaWhatsApp $provider): bool
     {
@@ -75,7 +114,33 @@ final class SessionState
                 $state->fill(['webhook_secret' => Str::random(48)])->save();
             }
 
-            return $provider->client()->configureWebhook(route('waha.webhook'), (string) $state->webhook_secret)->successful();
+            $client = $provider->client();
+            $hook = ['url' => route('waha.webhook'), 'events' => ['session.status'], 'hmac' => ['key' => (string) $state->webhook_secret]];
+            $session = $client->session();
+
+            if ($session->notFound()) {
+                return $client->create(['webhooks' => [$hook]])->successful();
+            }
+
+            if (! $session->successful()) {
+                return false;
+            }
+
+            $config = is_array($session->json('config')) ? $session->json('config') : [];
+            $webhooks = array_values(array_filter(is_array($config['webhooks'] ?? null) ? $config['webhooks'] : [], is_array(...)));
+            $ours = array_values(array_filter($webhooks, fn (array $webhook): bool => ($webhook['url'] ?? null) === $hook['url']));
+
+            if ($ours !== [] && in_array($ours[0]['hmac']['key'] ?? null, [null, $hook['hmac']['key']], true)) {
+                return true;
+            }
+
+            if ($state->isLimited(CarbonImmutable::now())) {
+                return false;
+            }
+
+            $others = array_values(array_filter($webhooks, fn (array $webhook): bool => ($webhook['url'] ?? null) !== $hook['url']));
+
+            return $client->updateConfig([...$config, 'webhooks' => [...$others, $hook]])->successful();
         } catch (Throwable) {
             return false;
         }
