@@ -1964,5 +1964,9 @@
     "WhatsApp limited new chats (capping).": "قيّد WhatsApp المحادثات الجديدة (capping).",
     "WhatsApp is disconnected.": "WhatsApp غير متصل.",
     "API key refused": "رُفض مفتاح API",
-    "When staff record a payment": "عندما يسجّل الموظفون دفعة"
+    "When staff record a payment": "عندما يسجّل الموظفون دفعة",
+    "Not sent within today's sending hours.": "لم يُرسل خلال ساعات الإرسال اليوم.",
+    "WhatsApp was disconnected.": "كان WhatsApp غير متصل.",
+    "The WAHA server could not be reached for a day.": "تعذّر الوصول إلى خادم WAHA طوال يوم.",
+    "PDF not attached: the document was removed.": "لم يُرفق ملف PDF: أُزيل المستند."
 }

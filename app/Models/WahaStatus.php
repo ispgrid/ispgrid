@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\Providers\WahaWhatsApp;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -57,5 +58,25 @@ class WahaStatus extends Model
     public function isLimited(CarbonImmutable $now): bool
     {
         return $this->limited_until !== null && $this->limited_until->greaterThan($now);
+    }
+
+    /**
+     * What a held send says about the session, until the next webhook or minute check reads the real state:
+     * unreachable, disconnected (status unknown), or limited until the wait WAHA's error implies.
+     */
+    public function markHeld(string $kind, CarbonImmutable $now, int $retryAfterSeconds): void
+    {
+        $changes = match ($kind) {
+            WahaWhatsApp::HELD_UNREACHABLE => ['reachable' => false, 'down_since' => $this->down_since ?? $now],
+            WahaWhatsApp::HELD_DISCONNECTED => ['status' => null, 'down_since' => $this->down_since ?? $now],
+            WahaWhatsApp::HELD_TIMELOCK, WahaWhatsApp::HELD_CAPPING => [
+                'limited_kind' => $kind,
+                'limited_until' => $this->isLimited($now) && $this->limited_until->greaterThan($now->addSeconds($retryAfterSeconds))
+                    ? $this->limited_until : $now->addSeconds($retryAfterSeconds),
+            ],
+            default => [],
+        };
+
+        $this->fill($changes)->save();
     }
 }

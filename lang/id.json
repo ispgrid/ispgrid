@@ -1964,5 +1964,9 @@
     "WhatsApp limited new chats (capping).": "WhatsApp membatasi obrolan baru (capping).",
     "WhatsApp is disconnected.": "WhatsApp terputus.",
     "API key refused": "Kunci API ditolak",
-    "When staff record a payment": "Saat staf mencatat pembayaran"
+    "When staff record a payment": "Saat staf mencatat pembayaran",
+    "Not sent within today's sending hours.": "Tidak terkirim dalam jam pengiriman hari ini.",
+    "WhatsApp was disconnected.": "WhatsApp terputus.",
+    "The WAHA server could not be reached for a day.": "Server WAHA tidak dapat dijangkau selama sehari.",
+    "PDF not attached: the document was removed.": "PDF tidak dilampirkan: dokumennya sudah dihapus."
 }

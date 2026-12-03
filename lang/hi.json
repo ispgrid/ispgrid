@@ -1964,5 +1964,9 @@
     "WhatsApp limited new chats (capping).": "WhatsApp ने नई चैट सीमित कर दीं (capping)।",
     "WhatsApp is disconnected.": "WhatsApp डिस्कनेक्ट है।",
     "API key refused": "API key अस्वीकार हुई",
-    "When staff record a payment": "जब स्टाफ भुगतान दर्ज करे"
+    "When staff record a payment": "जब स्टाफ भुगतान दर्ज करे",
+    "Not sent within today's sending hours.": "आज के भेजने के समय में नहीं भेजा गया।",
+    "WhatsApp was disconnected.": "WhatsApp डिस्कनेक्ट था।",
+    "The WAHA server could not be reached for a day.": "WAHA सर्वर तक एक दिन तक नहीं पहुँच सके।",
+    "PDF not attached: the document was removed.": "PDF नहीं जुड़ा: दस्तावेज़ हटा दिया गया था।"
 }

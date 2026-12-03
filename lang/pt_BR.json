@@ -1964,5 +1964,9 @@
     "WhatsApp limited new chats (capping).": "O WhatsApp limitou novas conversas (capping).",
     "WhatsApp is disconnected.": "O WhatsApp está desconectado.",
     "API key refused": "Chave de API recusada",
-    "When staff record a payment": "Quando a equipe registra um pagamento"
+    "When staff record a payment": "Quando a equipe registra um pagamento",
+    "Not sent within today's sending hours.": "Não enviado dentro do horário de envio de hoje.",
+    "WhatsApp was disconnected.": "O WhatsApp estava desconectado.",
+    "The WAHA server could not be reached for a day.": "Não foi possível acessar o servidor WAHA por um dia.",
+    "PDF not attached: the document was removed.": "PDF não anexado: o documento foi removido."
 }

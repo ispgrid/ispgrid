@@ -1964,5 +1964,9 @@
     "WhatsApp limited new chats (capping).": "WhatsApp نے نئی چیٹس محدود کر دیں (capping)۔",
     "WhatsApp is disconnected.": "WhatsApp منقطع ہے۔",
     "API key refused": "API key مسترد ہو گئی",
-    "When staff record a payment": "جب اسٹاف ادائیگی درج کرے"
+    "When staff record a payment": "جب اسٹاف ادائیگی درج کرے",
+    "Not sent within today's sending hours.": "آج کے بھیجنے کے اوقات میں نہیں بھیجا گیا۔",
+    "WhatsApp was disconnected.": "WhatsApp منقطع تھا۔",
+    "The WAHA server could not be reached for a day.": "ایک دن تک WAHA سرور تک رسائی نہیں ہو سکی۔",
+    "PDF not attached: the document was removed.": "PDF منسلک نہیں ہوئی: دستاویز ہٹا دی گئی تھی۔"
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\NotificationChannel;
 use App\Enums\NotificationStatus;
+use App\Notifications\Attachment;
 use App\Notifications\Contracts\SendsRuleText;
 use App\Notifications\NotificationRegistry;
 use App\Notifications\OutgoingMessage;
@@ -88,8 +89,10 @@ class NotificationLog extends Model
     /**
      * The message to send: a held password goes back in where the values and preview show the mask. A provider that
      * sends the rule's own text gets the filled preview as its text.
+     *
+     * @param  list<Attachment>  $attachments  the PDFs to send with it (providers that send files)
      */
-    public function toMessage(): OutgoingMessage
+    public function toMessage(array $attachments = []): OutgoingMessage
     {
         $values = $this->values ?? [];
         $preview = $this->preview;
@@ -101,7 +104,7 @@ class NotificationLog extends Model
 
         $sendsText = is_subclass_of((string) app(NotificationRegistry::class)->providerClass($this->provider), SendsRuleText::class);
 
-        return new OutgoingMessage($this->to, $this->template ?? [], $values, $preview, (string) $this->id, text: $sendsText ? $preview : null);
+        return new OutgoingMessage($this->to, $this->template ?? [], $values, $preview, (string) $this->id, $attachments, $sendsText ? $preview : null);
     }
 
     /**

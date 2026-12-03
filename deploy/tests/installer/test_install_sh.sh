@@ -622,5 +622,12 @@ check "no terminal, no questions" "$(yes_no can_ask)" no
 piped=$(bash -s -- --help < "$here/../../install.sh" 2>&1 | head -n 1)
 check "piped into bash runs" "$piped" "Usage: sudo bash install.sh [options]"
 
+#  Services: the WhatsApp sender is installed, enabled and restarted with the queue worker, and runs one worker on its queues
+services="$here/../../install/08-services.sh"
+check "whatsapp unit installed" "$(grep -c 'systemd/ispgrid-whatsapp.service" /etc/systemd/system/ispgrid-whatsapp.service' "$services")" 1
+check "whatsapp unit enabled" "$(grep -c '^systemctl enable -q ispgrid-queue ispgrid-whatsapp$' "$services")" 1
+check "whatsapp unit restarted" "$(grep -c '^systemctl restart ispgrid-queue ispgrid-whatsapp$' "$services")" 1
+check "whatsapp unit queues" "$(grep -c 'queue:work --queue=whatsapp-now,whatsapp-later --timeout=300' "$here/../../systemd/ispgrid-whatsapp.service")" 1
+
 echo "$((count - failed))/$count passed"
 [[ $failed -eq 0 ]]

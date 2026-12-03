@@ -3,16 +3,13 @@
 namespace App\Jobs;
 
 use App\Enums\NotificationStatus;
-use App\Models\Account;
+use App\Jobs\Concerns\ChecksNotificationStillDue;
 use App\Models\NotificationLog;
-use App\Models\NotificationProvider;
 use App\Notifications\NotificationRegistry;
 use App\Notifications\Redactor;
 use App\Notifications\SendResult;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Crypt;
 use Throwable;
 
 /**
@@ -23,9 +20,9 @@ use Throwable;
  */
 class SendNotification implements ShouldQueue
 {
-    use Queueable;
+    use ChecksNotificationStillDue, Queueable;
 
-    private const BACKOFF = [60, 300, 900, 3600];
+    public const BACKOFF = [60, 300, 900, 3600];
 
     public int $tries = 5;
 
@@ -43,44 +40,19 @@ class SendNotification implements ShouldQueue
     {
         $log = NotificationLog::query()->find($this->logId);
 
-        if ($log === null || $log->status !== NotificationStatus::Queued) {
+        if (! self::isQueued($log)) {
             return;
         }
 
-        // A customer message (not a test) stops when its rule is switched off or deleted, even mid-retry.
-        if ($log->once_key !== null && ($log->rule === null || $log->rule->trashed() || ! $log->rule->enabled)) {
-            self::finish($log, ['status' => NotificationStatus::Failed, 'error' => __('The rule is switched off or deleted.')]);
+        $stop = self::stopReason($log, $registry);
 
-            return;
-        }
-
-        // Checked again at send time: the customer may have been deleted, or switched reminders off, since it was queued.
-        if ($log->once_key !== null && $log->account_id !== null) {
-            $account = Account::withTrashed()->find($log->account_id);
-            $trigger = $registry->trigger($log->rule->trigger);
-
-            if ($account === null || $account->trashed()) {
-                self::finish($log, ['status' => NotificationStatus::Failed, 'error' => __('The customer was deleted.')]);
-
-                return;
-            }
-
-            if ($account->notifications_off && $trigger !== null && $trigger::scheduled()) {
-                self::finish($log, ['status' => NotificationStatus::Failed, 'error' => __('The customer has reminders switched off.')]);
-
-                return;
-            }
-        }
-
-        // A password message whose password is gone would send the mask in its place.
-        if ($log->has_secret && $log->getRawOriginal('secret') === null) {
-            self::finish($log, ['status' => NotificationStatus::Failed, 'error' => __('The password was no longer held, so the message was not sent.')]);
+        if ($stop !== null) {
+            self::finish($log, ['status' => NotificationStatus::Failed, 'error' => $stop]);
 
             return;
         }
 
-        $config = NotificationProvider::query()->where('provider', $log->provider)->first();
-        $provider = $config?->enabled ? $registry->makeProvider($log->provider, $config->settings ?? []) : null;
+        $provider = self::providerFor($log, $registry);
 
         if ($provider === null) {
             self::finish($log, ['status' => NotificationStatus::Failed, 'error' => __('The provider is switched off.')]);
@@ -102,7 +74,7 @@ class SendNotification implements ShouldQueue
             return;
         }
 
-        $reason = mb_substr(Redactor::scrub($result->reason, [...$registry->secretValues($log->provider, $config->settings ?? []), ...self::heldSecret($log)]), 0, 500);
+        $reason = mb_substr(Redactor::scrub($result->reason, self::secretsOf($log, $registry)), 0, 500);
 
         if ($result->retryable && $this->attempts() < $this->tries) {
             $log->update(['error' => $reason]);
@@ -122,44 +94,16 @@ class SendNotification implements ShouldQueue
     {
         $log = NotificationLog::query()->find($this->logId);
 
-        if ($log === null || $log->status !== NotificationStatus::Queued) {
+        if (! self::isQueued($log)) {
             return;
         }
 
         try {
-            $secrets = [...app(NotificationRegistry::class)->secretValues($log->provider, NotificationProvider::settingsFor($log->provider)), ...self::heldSecret($log)];
+            $secrets = self::secretsOf($log, app(NotificationRegistry::class));
         } catch (Throwable) {
             $secrets = [];
         }
 
         self::finish($log, ['status' => NotificationStatus::Failed, 'error' => mb_substr(Redactor::scrub($exception->getMessage(), $secrets), 0, 500)]);
-    }
-
-    /**
-     * A final status: the held password is not needed any more.
-     *
-     * @param  array<string, mixed>  $attributes
-     */
-    private static function finish(NotificationLog $log, array $attributes): void
-    {
-        $log->update([...$attributes, 'secret' => null]);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function heldSecret(NotificationLog $log): array
-    {
-        $encrypted = $log->getRawOriginal('secret');
-
-        if ($encrypted === null) {
-            return [];
-        }
-
-        try {
-            return [Crypt::decryptString($encrypted)];
-        } catch (DecryptException) {
-            return [];
-        }
     }
 }

@@ -17,6 +17,7 @@ use App\Notifications\Contracts\SendsRuleText;
 use App\Notifications\Contracts\ServiceTrigger;
 use App\Notifications\Contracts\Trigger;
 use App\Notifications\Providers\WahaWhatsApp;
+use App\Notifications\Waha\Pacer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -148,6 +149,11 @@ final class Notifier
 
         SendNotification::dispatchSync($log->id);
         $log->refresh();
+
+        // A test goes at once, without the gap, but the next real WhatsApp message keeps its distance from it.
+        if ($rule->provider === WahaWhatsApp::key() && $log->status === NotificationStatus::Sent) {
+            Pacer::recordSend(CarbonImmutable::now());
+        }
 
         // A test runs once, here: a retryable failure is not tried again, so it is final (and holds no password).
         if ($log->status === NotificationStatus::Queued) {
