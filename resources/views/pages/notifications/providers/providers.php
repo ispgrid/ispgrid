@@ -4,9 +4,13 @@ use App\Livewire\Concerns\AuthorizesEveryRequest;
 use App\Livewire\Concerns\ShowsToasts;
 use App\Models\AppSetting;
 use App\Models\NotificationProvider;
+use App\Models\WahaStatus;
 use App\Notifications\NotificationRegistry;
+use App\Notifications\Providers\WahaWhatsApp;
 use App\Notifications\Redactor;
 use App\Notifications\SettingField;
+use App\Notifications\Waha\LocalInstall;
+use App\Notifications\Waha\SessionState;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -31,6 +35,11 @@ new #[Title('Notification providers')] class extends Component
     /** @var array<string, list<string>> secret fields that already have a saved value */
     #[Locked]
     public array $savedSecrets = [];
+
+    /**
+     * WAHA only: the operator accepts that WhatsApp may ban the number. Needed to switch WAHA on.
+     */
+    public bool $wahaRiskAccepted = false;
 
     public string $notify_hours_from = '';
 
@@ -105,7 +114,12 @@ new #[Title('Notification providers')] class extends Component
             $attributes["settings.{$key}.{$field->name}"] = $field->label;
         }
 
-        $this->validate($rules, attributes: $attributes);
+        // Switching WAHA on needs the tick; taking the tick away from a WAHA that is on switches it off (wahaRisk()).
+        if ($key === WahaWhatsApp::key() && ! NotificationProvider::query()->where('provider', $key)->where('enabled', true)->exists()) {
+            $rules['wahaRiskAccepted'] = ['boolean', 'accepted_if:enabled.waha,true'];
+        }
+
+        $this->validate($rules, ['wahaRiskAccepted.accepted_if' => __('Tick the box to accept the risk before switching WAHA on.')], $attributes);
 
         $config = NotificationProvider::query()->firstOrNew(['provider' => $key]);
         $stored = $config->settings ?? [];
@@ -126,6 +140,12 @@ new #[Title('Notification providers')] class extends Component
         }
 
         $enabled = (bool) ($this->enabled[$key] ?? false);
+        $riskAccepted = false;
+
+        if ($key === WahaWhatsApp::key()) {
+            [$stored, $enabled, $riskAccepted] = $this->wahaRisk($stored, $enabled);
+        }
+
         $enabledChanged = $config->enabled !== $enabled;
         $config->fill(['enabled' => $enabled, 'settings' => $stored])->save();
 
@@ -135,9 +155,89 @@ new #[Title('Notification providers')] class extends Component
                 ->log('updated');
         }
 
+        if ($riskAccepted) {
+            activity()->performedOn($config)->event('waha-risk-accepted')
+                ->withChanges(['attributes' => ['accepted' => __('I understand WhatsApp may ban this number, and that WAHA is not meant for more than 300 active customers. I use it at my own risk.')]])
+                ->log('waha-risk-accepted');
+        }
+
         $this->load($key, $fields);
-        unset($this->providers);
+        unset($this->providers, $this->waha);
+
+        if ($key === WahaWhatsApp::key() && $enabled && ! $this->registerWahaWebhook($stored)) {
+            $this->toast(__('Saved, but WAHA did not take the webhook. Disconnects show within a minute instead.'), 'danger');
+
+            return;
+        }
+
         $this->toast(__('Provider saved.'));
+    }
+
+    /**
+     * What the WAHA card shows besides its fields: the session, the disk of a WAHA on this server, and the links.
+     *
+     * @return array{status: string, connected: bool, connectionUrl: string, installUrl: string, disk: ?array{text: string, warn: bool}}
+     */
+    #[Computed]
+    public function waha(): array
+    {
+        $state = WahaStatus::current();
+        $baseUrl = (string) (NotificationProvider::settingsFor(WahaWhatsApp::key())['base_url'] ?? '');
+        $disk = LocalInstall::isLocal($baseUrl) ? LocalInstall::disk() : null;
+
+        return [
+            'status' => $state->label(),
+            'connected' => $state->isConnected(),
+            'connectionUrl' => route('waha.connection'),
+            'installUrl' => route('waha.install'),
+            'disk' => $disk === null ? null : [
+                'text' => __('WAHA disk: :used of :total', ['used' => self::gigabytes($disk['used']), 'total' => self::gigabytes($disk['total'])]),
+                'warn' => LocalInstall::isNearlyFull($disk),
+            ],
+        ];
+    }
+
+    /**
+     * The risk tick: who accepted it and when are kept with the settings; taking it away switches WAHA off.
+     *
+     * @param  array<string, string>  $stored
+     * @return array{0: array<string, string>, 1: bool, 2: bool} the settings, whether WAHA is on, whether it was accepted now
+     */
+    private function wahaRisk(array $stored, bool $enabled): array
+    {
+        if (! $this->wahaRiskAccepted) {
+            unset($stored['risk_accepted_at'], $stored['risk_accepted_by']);
+
+            return [$stored, false, false];
+        }
+
+        if (($stored['risk_accepted_at'] ?? '') !== '') {
+            return [$stored, $enabled, false];
+        }
+
+        return [[...$stored, 'risk_accepted_at' => now()->toIso8601String(), 'risk_accepted_by' => (string) auth()->id()], $enabled, true];
+    }
+
+    /**
+     * Points WAHA's webhook at the panel. An address and key are needed; a WAHA that does not answer leaves the save
+     * as it is.
+     *
+     * @param  array<string, string>  $stored
+     */
+    private function registerWahaWebhook(array $stored): bool
+    {
+        if (($stored['base_url'] ?? '') === '' || ($stored['api_key'] ?? '') === '') {
+            return true;
+        }
+
+        $provider = $this->registry()->makeProvider(WahaWhatsApp::key(), $stored);
+
+        return $provider instanceof WahaWhatsApp && SessionState::register($provider);
+    }
+
+    private static function gigabytes(int $bytes): string
+    {
+        return round($bytes / 1_073_741_824, 1).' GB';
     }
 
     public function testConnection(string $key): void
@@ -218,6 +318,10 @@ new #[Title('Notification providers')] class extends Component
         $config = NotificationProvider::query()->where('provider', $key)->first();
         $stored = $config?->settings ?? [];
         $this->enabled[$key] = (bool) $config?->enabled;
+
+        if ($key === WahaWhatsApp::key()) {
+            $this->wahaRiskAccepted = ($stored['risk_accepted_at'] ?? '') !== '';
+        }
         $this->savedSecrets[$key] = [];
 
         foreach ($fields as $field) {

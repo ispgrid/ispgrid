@@ -6,6 +6,7 @@ use App\Billing\AmountInWords;
 use App\Billing\BillingSettings;
 use App\Billing\Decimal;
 use App\Models\AppSetting;
+use App\Models\Invoice;
 use App\Models\Payment;
 
 /**
@@ -24,9 +25,9 @@ final class ReceiptView
      *     signature: bool, signatory: string
      * }
      */
-    public static function for(Payment $payment): array
+    public static function for(Payment $payment, ?Invoice $invoice = null): array
     {
-        $invoice = $payment->invoice()->with(['lines', 'taxLines'])->firstOrFail();
+        $invoice ??= $payment->invoice()->with(['lines', 'taxLines'])->firstOrFail();
         $printed = InvoiceView::for($invoice);
         $money = InvoiceView::money($invoice);
         $currency = InvoiceView::currency($invoice);

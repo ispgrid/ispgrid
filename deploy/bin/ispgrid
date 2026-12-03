@@ -13,6 +13,9 @@
 ISPGRID_INSTALLER=${ISPGRID_INSTALLER:-/opt/ispgrid/deploy/install.sh}
 # shellcheck source=../install.sh
 source "$ISPGRID_INSTALLER"
+ISPGRID_WAHA_SCRIPT=${ISPGRID_WAHA_SCRIPT:-$(dirname "$ISPGRID_INSTALLER")/waha/install.sh}
+# shellcheck source=../waha/install.sh
+source "$ISPGRID_WAHA_SCRIPT"
 
 ispgrid_usage() {
   cat <<'EOF'
@@ -22,6 +25,9 @@ Usage:
   sudo ispgrid addon remove NAME [--delete-data]             remove an add-on (its data is kept, unless --delete-data)
   sudo ispgrid addon update [NAME[@VERSION]]                 move add-ons to their newest listed version
   sudo ispgrid upgrade [installer options]                   upgrade ISPGrid (see: sudo ispgrid upgrade --help)
+  sudo ispgrid waha install                                  WhatsApp through WAHA on this server (read its install page in the panel first)
+  sudo ispgrid waha status                                   WAHA's container, disk and WhatsApp session
+  sudo ispgrid waha remove [--delete-data]                   remove WAHA (its data and linked number are kept, unless --delete-data)
 
 Add-ons come from the ISPGrid add-on list, where each version is reviewed: https://github.com/ispgrid/addons
 --allow-unlisted installs one that is not listed: its code was not reviewed.
@@ -148,6 +154,81 @@ ispgrid_list() {
   rm -rf "$dir"
 }
 
+#  ispgrid_waha_args <command...>: the waha action and its option, on one line. Exit 2 for anything else.
+ispgrid_waha_args() {
+  case "${1:-}" in
+    install | status)
+      (($# == 1)) || return 2
+      echo "$1"
+      ;;
+    remove)
+      if (($# == 1)); then
+        echo remove
+      elif (($# == 2)) && [[ "$2" == --delete-data ]]; then
+        echo "remove --delete-data"
+      else
+        return 2
+      fi
+      ;;
+    *) return 2 ;;
+  esac
+}
+
+#  ispgrid_waha <command...>: WAHA on this server (deploy/waha/install.sh with --local)
+ispgrid_waha() {
+  local action
+  action=$(ispgrid_waha_args "$@") || { ispgrid_usage >&2; return 2; }
+  case "$action" in
+    install)
+      bash "$ISPGRID_WAHA_SCRIPT" --local || return $?
+      waha_key "$WAHA_ENV" | artisan waha:configure --url="http://127.0.0.1:$WAHA_PORT" --key-file=- ||
+        die "WAHA runs, but its address and key could not be saved in the panel. Paste them under Notifications, Providers, WAHA."
+      echo "Saved in the panel: Notifications, Providers, WAHA. Tick the risk box there to switch it on, then link a number."
+      ;;
+    status) ispgrid_waha_status ;;
+    remove*) ispgrid_waha_remove "${action#remove}" ;;
+  esac
+}
+
+ispgrid_waha_status() {
+  local header
+  if ! docker inspect "$WAHA_NAME" >/dev/null 2>&1; then
+    echo "WAHA is not installed on this server."
+    return 0
+  fi
+  docker inspect -f 'Container: {{.State.Status}} ({{.Config.Image}})' "$WAHA_NAME"
+  if mountpoint -q "$WAHA_DATA"; then
+    df -h --output=used,size "$WAHA_DATA" | awk 'NR == 2 { print "Disk: " $1 " of " $2 }'
+  fi
+  header=$(mktemp)
+  chmod 600 "$header"
+  printf 'X-Api-Key: %s\n' "$(waha_key "$WAHA_ENV")" >"$header"
+  printf 'WhatsApp session: %s\n' "$(curl -s -m 10 -H @"$header" "http://127.0.0.1:$WAHA_PORT/api/sessions/default" |
+    php -r '$s = json_decode(stream_get_contents(STDIN), true); echo is_array($s) ? ($s["status"] ?? "?") : "no answer";')"
+  rm -f "$header"
+}
+
+#  ispgrid_waha_remove [" --delete-data"]: the container (and firewall rule) go; the data stays unless asked
+ispgrid_waha_remove() {
+  docker rm -f "$WAHA_NAME" >/dev/null 2>&1 || true
+  if [[ -f "$WAHA_FIREWALL" ]]; then
+    systemctl disable -q --now ispgrid-waha-firewall 2>/dev/null || true
+    grep '^while ' "$WAHA_FIREWALL" | sh || true
+    rm -f "$WAHA_FIREWALL" "$WAHA_FIREWALL_UNIT"
+    systemctl daemon-reload
+  fi
+  if [[ "$1" == *--delete-data* ]]; then
+    umount "$WAHA_DATA" 2>/dev/null || true
+    sed -i "\#^$WAHA_DISK #d" /etc/fstab
+    rm -f "$WAHA_DISK" "$WAHA_ENV"
+    rmdir "$WAHA_DATA" 2>/dev/null || true
+    echo "WAHA and its data are removed. The linked number is gone from this server."
+  else
+    echo "WAHA is removed. Its data (the linked number) stays in $WAHA_DATA; sudo ispgrid waha install brings it back."
+  fi
+  echo "Switch WAHA off in the panel: Notifications, Providers."
+}
+
 #  ispgrid_is_root: run by root (sudo)
 ispgrid_is_root() { [[ $EUID -eq 0 ]]; }
 
@@ -168,6 +249,10 @@ ispgrid_main() {
   ispgrid_is_root || die "Run as root: sudo ispgrid $*"
   version=$(conf_get version || true)
   [[ -n "$version" ]] || die "ISPGrid is not installed here ($ISPGRID_CONF has no version). Install it first: see https://github.com/ispgrid/ispgrid"
+  if [[ "${1:-}" == waha ]]; then
+    ispgrid_waha "${@:2}"
+    return $?
+  fi
   if [[ "$*" == "addon list" ]]; then
     ispgrid_list "$version"
     return 0

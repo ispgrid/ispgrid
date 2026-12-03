@@ -7,7 +7,7 @@
 #  Copy /var/backups/ispgrid to another machine: a backup on the same disk does not survive the disk.
 #
 #  Restore, on a server installed with the same ISPGrid version:
-#    1. systemctl stop freeradius ispgrid-queue
+#    1. systemctl stop freeradius ispgrid-queue ispgrid-whatsapp
 #       runuser -u ispgrid -- php /opt/ispgrid/artisan down
 #    2. gunzip < /var/backups/ispgrid/radius-YYYYMMDD-HHMM.sql.gz | mysql radius
 #       and each add-on dump, e.g.: mysql -e 'CREATE DATABASE IF NOT EXISTS ispgrid_ipdr'

@@ -2,22 +2,30 @@
 
 namespace App\Notifications;
 
+use App\Billing\Pdf\ReceiptView;
 use App\Enums\NotificationStatus;
 use App\Jobs\SendNotification;
+use App\Jobs\SendWahaMessage;
 use App\Models\Account;
 use App\Models\AppSetting;
 use App\Models\CustomerService;
 use App\Models\NotificationLog;
 use App\Models\NotificationProvider;
 use App\Models\NotificationRule;
+use App\Models\Payment;
 use App\Models\Recharge;
 use App\Notifications\Contracts\PaymentTrigger;
+use App\Notifications\Contracts\SendsFiles;
+use App\Notifications\Contracts\SendsRuleText;
 use App\Notifications\Contracts\ServiceTrigger;
 use App\Notifications\Contracts\Trigger;
+use App\Notifications\Providers\WahaWhatsApp;
+use App\Notifications\Waha\Pacer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
 
 /**
  * Decides who gets which message. It writes one notification_log row per message (the unique once-key stops a
@@ -53,7 +61,7 @@ final class Notifier
                     ->with('account.plan', 'item', 'ip')
                     ->chunkById(200, function (Collection $services) use ($rule, $trigger, $now, &$queued): void {
                         foreach ($services as $service) {
-                            if ($this->queue($rule, $trigger, $service->account, null, $now, service: $service)?->status === NotificationStatus::Queued) {
+                            if ($this->queue($rule, $trigger, $service->account, null, $now, service: $service, scheduled: true)?->status === NotificationStatus::Queued) {
                                 $queued++;
                             }
                         }
@@ -67,7 +75,7 @@ final class Notifier
                 ->with('plan')
                 ->chunkById(200, function (Collection $accounts) use ($rule, $trigger, $now, &$queued): void {
                     foreach ($accounts as $account) {
-                        if ($this->queue($rule, $trigger, $account, null, $now)?->status === NotificationStatus::Queued) {
+                        if ($this->queue($rule, $trigger, $account, null, $now, scheduled: true)?->status === NotificationStatus::Queued) {
                             $queued++;
                         }
                     }
@@ -80,9 +88,12 @@ final class Notifier
     /**
      * An event happened (a recharge, a new customer): message the customer for every enabled rule on it.
      * Called inside the caller's transaction; the job is queued after the commit. A secret (a new password) is held
-     * encrypted on each message, apart from its values, until that message is sent.
+     * encrypted on each message, apart from its values, until that message is sent. $paymentIds are the payments the
+     * message is about, so a provider that sends files can attach their receipts.
+     *
+     * @param  list<int>  $paymentIds
      */
-    public function fire(string $triggerKey, Account $account, ?Recharge $recharge = null, ?PaymentNotice $payment = null, ?string $secret = null): void
+    public function fire(string $triggerKey, Account $account, ?Recharge $recharge = null, ?PaymentNotice $payment = null, ?string $secret = null, array $paymentIds = []): void
     {
         $trigger = $this->registry->trigger($triggerKey);
 
@@ -94,7 +105,7 @@ final class Notifier
         $account->loadMissing('plan');
 
         foreach ($this->rulesFor($triggerKey, $account) as $rule) {
-            $this->queue($rule, $trigger, $account, $recharge, $now, $payment, $secret);
+            $this->queue($rule, $trigger, $account, $recharge, $now, $payment, $secret, paymentIds: $paymentIds);
         }
     }
 
@@ -142,6 +153,11 @@ final class Notifier
         SendNotification::dispatchSync($log->id);
         $log->refresh();
 
+        // A test goes at once, without the gap, but the next real WhatsApp message keeps its distance from it.
+        if ($rule->provider === WahaWhatsApp::key() && $log->status === NotificationStatus::Sent) {
+            Pacer::recordSend(CarbonImmutable::now());
+        }
+
         // A test runs once, here: a retryable failure is not tried again, so it is final (and holds no password).
         if ($log->status === NotificationStatus::Queued) {
             $log->update(['status' => NotificationStatus::Failed, 'secret' => null]);
@@ -164,7 +180,22 @@ final class Notifier
 
         $log->update(['status' => NotificationStatus::Queued, 'attempts' => 0, 'error' => null, 'template' => $template, 'user_id' => auth()->id()]);
 
-        SendNotification::dispatch($log->id);
+        $this->dispatchSend($log);
+    }
+
+    /**
+     * Queues the send of a log row: WAHA rows go to its own paced worker, instant messages ahead of scheduled
+     * reminders; every other provider to the notifications queue. After the caller's transaction commits.
+     */
+    public function dispatchSend(NotificationLog $log): void
+    {
+        if ($log->provider === WahaWhatsApp::key()) {
+            SendWahaMessage::dispatch($log->id, CarbonImmutable::now()->addDay()->getTimestamp())->onQueue($log->scheduled ? 'whatsapp-later' : 'whatsapp-now')->afterCommit();
+
+            return;
+        }
+
+        SendNotification::dispatch($log->id)->afterCommit();
     }
 
     /**
@@ -201,7 +232,10 @@ final class Notifier
             ->when($statuses !== [], fn (Builder $q) => $q->whereIn('status_id', $statuses));
     }
 
-    private function queue(NotificationRule $rule, Trigger $trigger, Account $account, ?Recharge $recharge, CarbonImmutable $now, ?PaymentNotice $payment = null, ?string $secret = null, ?CustomerService $service = null): ?NotificationLog
+    /**
+     * @param  list<int>  $paymentIds
+     */
+    private function queue(NotificationRule $rule, Trigger $trigger, Account $account, ?Recharge $recharge, CarbonImmutable $now, ?PaymentNotice $payment = null, ?string $secret = null, ?CustomerService $service = null, array $paymentIds = [], bool $scheduled = false): ?NotificationLog
     {
         $provider = $this->registry->providerClass($rule->provider);
         $key = match (true) {
@@ -213,6 +247,9 @@ final class Notifier
         if ($provider === null || NotificationLog::query()->where('once_key', $key)->exists()) {
             return null;
         }
+
+        sort($paymentIds);
+        $receiptsApart = is_subclass_of($provider, SendsFiles::class) && $rule->attach_document && count($paymentIds) > 1;
 
         $raw = PhoneNumber::rawFor($account, $provider::channel());
         $to = PhoneNumber::fromSettings($raw);
@@ -227,13 +264,16 @@ final class Notifier
             $log = NotificationLog::query()->create([
                 'notification_rule_id' => $rule->id,
                 'account_id' => $account->id,
+                'recharge_id' => $recharge?->id,
+                'payment_ids' => $paymentIds === [] ? null : ($receiptsApart ? [$paymentIds[0]] : $paymentIds),
                 'provider' => $rule->provider,
                 'channel' => $provider::channel(),
                 'to' => $to ?? mb_substr((string) $raw, 0, 30),
                 'template' => $rule->template ?? [],
                 'values' => $result['values'],
                 'values_trimmed' => $result['trimmed'],
-                'preview' => Placeholders::preview($rule->approved_text, $result['values']),
+                'preview' => Placeholders::preview(self::wording($rule, $provider), $result['values']),
+                'scheduled' => $scheduled,
                 'status' => $status,
                 'error' => $error,
                 'once_key' => $key,
@@ -246,9 +286,56 @@ final class Notifier
         }
 
         if ($status === NotificationStatus::Queued) {
-            SendNotification::dispatch($log->id)->afterCommit();
+            $this->dispatchSend($log);
+
+            foreach ($receiptsApart ? $this->furtherReceipts($log, array_slice($paymentIds, 1)) : [] as $receipt) {
+                $this->dispatchSend($receipt);
+            }
         }
 
         return $log;
+    }
+
+    /**
+     * A message that sends files carries one receipt; each further one goes as its own message (captioned with its
+     * number), so WAHA's pacing and the per-number limit count every message WhatsApp sees.
+     *
+     * @param  list<int>  $paymentIds
+     * @return list<NotificationLog>
+     */
+    private function furtherReceipts(NotificationLog $log, array $paymentIds): array
+    {
+        $logs = [];
+
+        foreach (Payment::query()->whereIn('id', $paymentIds)->orderBy('id')->get() as $payment) {
+            $logs[] = NotificationLog::query()->create([
+                ...$log->only(['notification_rule_id', 'account_id', 'provider', 'channel', 'to', 'template', 'scheduled']),
+                'payment_ids' => [$payment->id],
+                'values' => [],
+                'preview' => __('Receipt :number', ['number' => ReceiptView::number($payment)]),
+                'status' => NotificationStatus::Queued,
+                'once_key' => $log->once_key.':receipt:'.$payment->id,
+                'has_secret' => false,
+            ]);
+        }
+
+        return $logs;
+    }
+
+    /**
+     * The text a message is made from. A provider that sends the rule's own text gets one of its wordings at random
+     * (WAHA's guide: vary what you send); the others log the approved text.
+     *
+     * @param  class-string<Contracts\Provider>  $provider
+     */
+    private static function wording(NotificationRule $rule, string $provider): ?string
+    {
+        if (! is_subclass_of($provider, SendsRuleText::class)) {
+            return $rule->approved_text;
+        }
+
+        $wordings = array_values(array_filter([$rule->approved_text, ...($rule->other_texts ?? [])], fn (?string $text): bool => trim((string) $text) !== ''));
+
+        return $wordings === [] ? $rule->approved_text : Arr::random($wordings);
     }
 }

@@ -134,9 +134,11 @@ fi
 artisan config:cache
 
 install -m 644 "$deploy/systemd/ispgrid-queue.service" /etc/systemd/system/ispgrid-queue.service
+#  WhatsApp through WAHA has its own single worker: one message at a time, and its waits never hold up the queue above.
+install -m 644 "$deploy/systemd/ispgrid-whatsapp.service" /etc/systemd/system/ispgrid-whatsapp.service
 systemctl daemon-reload
-systemctl enable -q ispgrid-queue
-systemctl restart ispgrid-queue
+systemctl enable -q ispgrid-queue ispgrid-whatsapp
+systemctl restart ispgrid-queue ispgrid-whatsapp
 
 install -m 644 "$deploy/cron/ispgrid" /etc/cron.d/ispgrid
 rm -f /etc/cron.d/radius-stale-sessions
@@ -145,4 +147,4 @@ install -m 440 "$deploy/sudoers/ispgrid" /etc/sudoers.d/ispgrid
 
 artisan up >/dev/null 2>&1 || true
 rm -f "$ISPGRID_MAINTENANCE_FLAG"
-say "nginx (panel${HTTPS_OK:+ with HTTPS}, notice page on 8088), queue worker, scheduler, FreeRADIUS restart rule"
+say "nginx (panel${HTTPS_OK:+ with HTTPS}, notice page on 8088), queue workers, scheduler, FreeRADIUS restart rule"

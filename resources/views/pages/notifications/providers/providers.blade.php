@@ -25,6 +25,10 @@
                         />
                     @endforeach
 
+                    @if ($provider['key'] === 'waha')
+                        @include('partials.waha-provider-extras', ['waha' => $this->waha])
+                    @endif
+
                     <div class="mt-auto flex flex-wrap gap-2">
                         <x-ui.button type="submit">{{ __('Save') }}</x-ui.button>
                         @if ($provider['canTest'])

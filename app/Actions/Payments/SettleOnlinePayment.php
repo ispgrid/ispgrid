@@ -158,7 +158,7 @@ final class SettleOnlinePayment
             $recorded->map(fn (Payment $row): string => (string) $row->invoice?->number)->unique()->implode(', '),
             $method->name,
             Statement::dues($account),
-        ));
+        ), paymentIds: array_values($recorded->map(fn (Payment $row): int => $row->id)->all()));
     }
 
     /**

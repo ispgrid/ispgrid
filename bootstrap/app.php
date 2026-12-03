@@ -23,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [SetLocale::class]);
         $middleware->alias(['selfcare' => SelfcareSession::class]);
         // Payment gateways post these from their own site; each request is checked by the gateway instead.
-        $middleware->validateCsrfTokens(except: ['pay/return/*', 'pay/webhook/*']);
+        $middleware->validateCsrfTokens(except: ['pay/return/*', 'pay/webhook/*', 'waha/webhook']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

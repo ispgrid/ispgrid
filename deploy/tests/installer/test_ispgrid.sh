@@ -54,6 +54,23 @@ check "no empty argument" "$(ispgrid_installer_args v0.1.3 addon remove ispgrid/
 check "no empty argument for upgrade" "$(ispgrid_installer_args v0.1.3 upgrade | grep -c '^$')" 0
 check "unknown top command" "$(args frob)" " rc=2"
 
+#  waha: install, status, remove [--delete-data]
+wargs() {
+  local out code
+  out=$(ispgrid_waha_args "$@" 2>/dev/null)
+  code=$?
+  printf '%s rc=%s\n' "$out" "$code"
+}
+check "waha install" "$(wargs install)" "install rc=0"
+check "waha status" "$(wargs status)" "status rc=0"
+check "waha remove keeps data" "$(wargs remove)" "remove rc=0"
+check "waha remove with data" "$(wargs remove --delete-data)" "remove --delete-data rc=0"
+check "waha install takes no options" "$(wargs install --delete-data)" " rc=2"
+check "waha unknown option" "$(wargs remove --frob)" " rc=2"
+check "waha unknown command" "$(wargs frob)" " rc=2"
+check "waha needs a command" "$(wargs)" " rc=2"
+check "help lists waha" "$(ispgrid_usage | grep -c 'sudo ispgrid waha install')" 1
+
 #  main: root only, and only on a server where ISPGrid is installed
 ispgrid_is_root() { return 0; }
 ISPGRID_CONF="$tmp/none.conf"

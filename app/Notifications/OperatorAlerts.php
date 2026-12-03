@@ -17,6 +17,14 @@ final class OperatorAlerts
 
     public const NAS_UP = 'nas_up';
 
+    public const WHATSAPP_DOWN = 'whatsapp_down';
+
+    public const WHATSAPP_UP = 'whatsapp_up';
+
+    public const WHATSAPP_LIMITED = 'whatsapp_limited';
+
+    public const WAHA_DISK = 'waha_disk';
+
     /**
      * Every alert with its label, in the order the settings page lists them.
      *
@@ -27,6 +35,10 @@ final class OperatorAlerts
         return [
             self::NAS_DOWN => __('A NAS goes down'),
             self::NAS_UP => __('A NAS is back up'),
+            self::WHATSAPP_DOWN => __('WhatsApp is disconnected'),
+            self::WHATSAPP_UP => __('WhatsApp is connected again'),
+            self::WHATSAPP_LIMITED => __('WhatsApp limited new chats'),
+            self::WAHA_DISK => __('WAHA disk is over 80% full'),
         ];
     }
 

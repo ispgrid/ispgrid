@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\AppSetting;
 use App\Models\CustomerService;
 use App\Models\NotificationLog;
+use App\Models\Payment;
 use App\Models\Recharge;
 use App\Notifications\Contracts\LimitsValueLength;
 use App\Notifications\Contracts\Provider;
@@ -148,7 +149,7 @@ final class Placeholders
             'plan_name' => (string) $plan?->name,
             'plan_speed' => (string) $plan?->download,
             'plan_price' => $plan === null ? '' : $this->amount((string) $plan->price),
-            'amount_paid' => $recharge === null ? '' : $this->amount((string) $recharge->amount),
+            'amount_paid' => $recharge === null ? '' : $this->amount($this->amountPaid($recharge)),
             'recharge_reference' => $recharge === null ? '' : (string) $recharge->id,
             'recharge_note' => (string) $recharge?->note,
             'recharge_date' => $rechargedAt === null ? '' : $rechargedAt->format($this->dateFormat()),
@@ -191,6 +192,19 @@ final class Placeholders
     private function dateTimeFormat(): string
     {
         return $this->dateFormat().' '.$this->setting('notify_time_format', 'h:iA');
+    }
+
+    /**
+     * The money taken for a recharge: with an invoice, what was paid on it so far (a part payment, or nothing yet),
+     * not the invoice total; without one, the amount staff entered as collected.
+     */
+    private function amountPaid(Recharge $recharge): string
+    {
+        if ($recharge->invoice_id === null) {
+            return (string) $recharge->amount;
+        }
+
+        return (string) Payment::query()->where('invoice_id', $recharge->invoice_id)->sum('amount');
     }
 
     private function amount(string $amount): string

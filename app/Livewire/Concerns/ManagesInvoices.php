@@ -6,11 +6,16 @@ use App\Actions\Billing\CancelInvoice;
 use App\Actions\Billing\RecordPayment;
 use App\Actions\Billing\RemovePayment;
 use App\Billing\BillingSettings;
+use App\Billing\Pdf\ReceiptView;
+use App\Billing\Statement;
 use App\Exceptions\InvoiceHasPayments;
 use App\Exceptions\PaymentExceedsBalance;
 use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Notifications\Notifier;
+use App\Notifications\PaymentNotice;
+use App\Notifications\Triggers\PaymentRecorded;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 
@@ -82,7 +87,7 @@ trait ManagesInvoices
         }
 
         try {
-            $record->handle($this->paying_invoice_id, $payment);
+            $recorded = $record->handle($this->paying_invoice_id, $payment);
         } catch (PaymentExceedsBalance) {
             unset($this->payingBalance);
             $this->addError('payment_amount', __('The payment must be more than 0 and at most the total.'));
@@ -91,7 +96,26 @@ trait ManagesInvoices
         }
 
         unset($this->payingBalance);
+        $this->notifyPaymentRecorded($recorded);
         $this->invoiceChanged('billing-record-payment', __('Payment recorded.'));
+    }
+
+    /**
+     * The customer's message for a payment staff recorded (rules on Payment recorded).
+     */
+    private function notifyPaymentRecorded(Payment $payment): void
+    {
+        $payment->loadMissing('invoice', 'method');
+        $account = Account::withTrashed()->findOrFail($payment->account_id);
+
+        app(Notifier::class)->fire(PaymentRecorded::key(), $account, null, new PaymentNotice(
+            'payment-'.$payment->id,
+            (string) $payment->amount,
+            ReceiptView::number($payment),
+            (string) $payment->invoice?->number,
+            (string) $payment->method?->name,
+            Statement::dues($account),
+        ), paymentIds: [$payment->id]);
     }
 
     public function openRemovePayment(int $paymentId): void

@@ -6,6 +6,7 @@ use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\PaymentReceiptController;
 use App\Http\Controllers\QuickPayController;
 use App\Http\Controllers\UpiQrController;
+use App\Http\Controllers\WahaWebhookController;
 use App\Http\Middleware\RedirectToFirstRunSetup;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -28,6 +29,8 @@ Route::get('pay/upi-qr/{file}', UpiQrController::class)->where('file', 'qr-[A-Za
 $callback = [EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class];
 Route::match(['get', 'post'], 'pay/return/{gateway}', [PaymentGatewayController::class, 'return'])->where('gateway', '[a-z0-9_-]+')->withoutMiddleware($callback)->middleware('throttle:60,1')->name('pay.return');
 Route::post('pay/webhook/{gateway}', [PaymentGatewayController::class, 'webhook'])->where('gateway', '[a-z0-9_-]+')->withoutMiddleware($callback)->name('pay.webhook');
+// WAHA tells the panel when the WhatsApp session changes; each request is signed (see WahaWebhookController).
+Route::post('waha/webhook', WahaWebhookController::class)->withoutMiddleware($callback)->middleware('throttle:60,1')->name('waha.webhook');
 
 Route::middleware(['auth', RedirectToFirstRunSetup::class])->group(function () {
     Route::livewire('setup', 'pages::system.setup')->name('setup');
@@ -68,6 +71,8 @@ Route::middleware(['auth', RedirectToFirstRunSetup::class])->group(function () {
     Route::livewire('system/connection-types', 'pages::system.connection-types')->name('connection-types.index');
     Route::livewire('notifications/providers', 'pages::notifications.providers')->name('notifications.providers');
     Route::livewire('notifications/alerts', 'pages::notifications.alerts')->name('notifications.alerts');
+    Route::livewire('notifications/whatsapp', 'pages::notifications.waha-connection')->name('waha.connection');
+    Route::livewire('notifications/whatsapp/install', 'pages::notifications.waha-install')->name('waha.install');
     Route::livewire('notifications/rules', 'pages::notifications.rules')->name('notification-rules.index');
     Route::livewire('notifications/rules/create', 'pages::notifications.rule-form')->name('notification-rules.create');
     Route::livewire('notifications/rules/{rule}/edit', 'pages::notifications.rule-form')->name('notification-rules.edit');

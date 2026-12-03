@@ -15,6 +15,7 @@ use App\Enums\Permission;
 use App\Http\Middleware\SelfcareSession;
 use App\Models\Account;
 use App\Models\Invoice;
+use App\Models\NotificationProvider;
 use App\Models\OnlinePayment;
 use App\Models\Passkey;
 use App\Models\Plan;
@@ -22,10 +23,12 @@ use App\Models\User;
 use App\Notifications\NotificationRegistry;
 use App\Notifications\Providers\Msg91Sms;
 use App\Notifications\Providers\WacrmWhatsApp;
+use App\Notifications\Providers\WahaWhatsApp;
 use App\Notifications\Triggers\AfterExpiry;
 use App\Notifications\Triggers\BeforeExpiry;
 use App\Notifications\Triggers\CustomerCreated;
 use App\Notifications\Triggers\OnlinePaymentReceived;
+use App\Notifications\Triggers\PaymentRecorded;
 use App\Notifications\Triggers\PppoePassword;
 use App\Notifications\Triggers\RechargeDone;
 use App\Notifications\Triggers\SelfcareLogin;
@@ -114,12 +117,13 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(NotificationRegistry::class, function (): NotificationRegistry {
             $registry = new NotificationRegistry;
 
-            foreach ([BeforeExpiry::class, AfterExpiry::class, RechargeDone::class, CustomerCreated::class, OnlinePaymentReceived::class, SelfcareLogin::class, PppoePassword::class, ServiceExpiresSoon::class, ServiceExpired::class] as $trigger) {
+            foreach ([BeforeExpiry::class, AfterExpiry::class, RechargeDone::class, CustomerCreated::class, OnlinePaymentReceived::class, PaymentRecorded::class, SelfcareLogin::class, PppoePassword::class, ServiceExpiresSoon::class, ServiceExpired::class] as $trigger) {
                 $registry->registerTrigger($trigger);
             }
 
             $registry->registerProvider(Msg91Sms::class);
             $registry->registerProvider(WacrmWhatsApp::class);
+            $registry->registerProvider(WahaWhatsApp::class);
 
             return $registry;
         });
@@ -211,6 +215,8 @@ class AppServiceProvider extends ServiceProvider
         $menu->add(new NavItem('notifications', fn (): string => __('Message log'), 'notification-log.index', 'chat-bubble-left-right', ['notification-log.*'], $can('view-notification-log'), 20));
         $menu->add(new NavItem('notifications', fn (): string => __('Providers'), 'notifications.providers', 'paper-airplane', ['notifications.providers'], $can('manage-notification-providers'), 30));
         $menu->add(new NavItem('notifications', fn (): string => __('Operator alerts'), 'notifications.alerts', 'bell-alert', ['notifications.alerts'], $can('manage-notification-providers'), 40));
+        $menu->add(new NavItem('notifications', fn (): string => __('WhatsApp connection'), 'waha.connection', 'qr-code', ['waha.*'],
+            fn (User $user): bool => $user->can('manage-notification-providers') && in_array(WahaWhatsApp::key(), NotificationProvider::enabledKeys(), true), 50));
 
         // Invoices and Payments: shown while invoicing is on, or once there is an invoice to look at.
         $billing = fn (User $user): bool => $user->can('view-invoices') && (BillingSettings::current()->enabled || Invoice::query()->exists());
