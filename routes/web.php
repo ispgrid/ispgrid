@@ -72,6 +72,7 @@ Route::middleware(['auth', RedirectToFirstRunSetup::class])->group(function () {
     Route::livewire('notifications/providers', 'pages::notifications.providers')->name('notifications.providers');
     Route::livewire('notifications/alerts', 'pages::notifications.alerts')->name('notifications.alerts');
     Route::livewire('notifications/whatsapp', 'pages::notifications.waha-connection')->name('waha.connection');
+    Route::livewire('notifications/whatsapp/install', 'pages::notifications.waha-install')->name('waha.install');
     Route::livewire('notifications/rules', 'pages::notifications.rules')->name('notification-rules.index');
     Route::livewire('notifications/rules/create', 'pages::notifications.rule-form')->name('notification-rules.create');
     Route::livewire('notifications/rules/{rule}/edit', 'pages::notifications.rule-form')->name('notification-rules.edit');
