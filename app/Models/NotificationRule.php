@@ -18,19 +18,20 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property array{plans?: list<int>, service_types?: list<string>, statuses?: list<int>}|null $filters
  * @property array<string, string>|null $template
  * @property list<string>|null $values
+ * @property list<string>|null $other_texts up to two more wordings of approved_text, for providers that send the rule's text
  */
-#[Fillable(['name', 'trigger', 'trigger_settings', 'filters', 'provider', 'template', 'values', 'approved_text', 'enabled'])]
+#[Fillable(['name', 'trigger', 'trigger_settings', 'filters', 'provider', 'template', 'values', 'approved_text', 'other_texts', 'attach_document', 'enabled'])]
 class NotificationRule extends Model
 {
     /** @use HasFactory<NotificationRuleFactory> */
     use HasFactory, LogsActivity, SoftDeletes;
 
-    protected $attributes = ['enabled' => false];
+    protected $attributes = ['enabled' => false, 'attach_document' => true];
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'trigger', 'trigger_settings', 'filters', 'provider', 'template', 'values', 'approved_text', 'enabled'])
+            ->logOnly(['name', 'trigger', 'trigger_settings', 'filters', 'provider', 'template', 'values', 'approved_text', 'other_texts', 'attach_document', 'enabled'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -45,6 +46,8 @@ class NotificationRule extends Model
             'filters' => 'array',
             'template' => 'array',
             'values' => 'array',
+            'other_texts' => 'array',
+            'attach_document' => 'boolean',
             'enabled' => 'boolean',
         ];
     }

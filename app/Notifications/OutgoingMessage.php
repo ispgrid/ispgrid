@@ -13,6 +13,8 @@ final readonly class OutgoingMessage
      * @param  list<string>  $values  the template parameters, in order, each cut to the provider's maxValueLength() when it has one
      * @param  ?string  $preview  the approved text with the values filled in, for the log only; never sent
      * @param  string  $reference  the notification_log id, for providers that accept a client reference
+     * @param  list<Attachment>  $attachments  files to send with it, for providers that send files (SendsFiles)
+     * @param  ?string  $text  the rule's text with the values filled in, to send, for providers that send it (SendsRuleText)
      */
     public function __construct(
         public string $to,
@@ -20,5 +22,7 @@ final readonly class OutgoingMessage
         public array $values,
         public ?string $preview,
         public string $reference,
+        public array $attachments = [],
+        public ?string $text = null,
     ) {}
 }

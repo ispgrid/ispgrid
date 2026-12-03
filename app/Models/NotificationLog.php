@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\NotificationChannel;
 use App\Enums\NotificationStatus;
+use App\Notifications\Contracts\SendsRuleText;
+use App\Notifications\NotificationRegistry;
 use App\Notifications\OutgoingMessage;
 use Database\Factories\NotificationLogFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,8 +23,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property array<string, string>|null $template
  * @property list<string>|null $values
+ * @property list<int>|null $payment_ids the payments a receipt message is about
  */
-#[Fillable(['notification_rule_id', 'account_id', 'provider', 'channel', 'to', 'template', 'values', 'values_trimmed',
+#[Fillable(['notification_rule_id', 'account_id', 'recharge_id', 'payment_ids', 'scheduled', 'provider', 'channel', 'to', 'template', 'values', 'values_trimmed',
     'preview', 'status', 'error', 'provider_message_id', 'attempts', 'once_key', 'sent_at', 'user_id', 'secret', 'has_secret'])]
 #[Hidden(['secret'])]
 class NotificationLog extends Model
@@ -53,6 +56,8 @@ class NotificationLog extends Model
             'sent_at' => 'datetime',
             'secret' => 'encrypted',
             'has_secret' => 'boolean',
+            'payment_ids' => 'array',
+            'scheduled' => 'boolean',
         ];
     }
 
@@ -73,7 +78,16 @@ class NotificationLog extends Model
     }
 
     /**
-     * The message to send: a held password goes back in where the values and preview show the mask.
+     * @return BelongsTo<Recharge, $this>
+     */
+    public function recharge(): BelongsTo
+    {
+        return $this->belongsTo(Recharge::class);
+    }
+
+    /**
+     * The message to send: a held password goes back in where the values and preview show the mask. A provider that
+     * sends the rule's own text gets the filled preview as its text.
      */
     public function toMessage(): OutgoingMessage
     {
@@ -85,7 +99,9 @@ class NotificationLog extends Model
             $preview = $preview === null ? null : str_replace(self::SECRET_MASK, $this->secret, $preview);
         }
 
-        return new OutgoingMessage($this->to, $this->template ?? [], $values, $preview, (string) $this->id);
+        $sendsText = is_subclass_of((string) app(NotificationRegistry::class)->providerClass($this->provider), SendsRuleText::class);
+
+        return new OutgoingMessage($this->to, $this->template ?? [], $values, $preview, (string) $this->id, text: $sendsText ? $preview : null);
     }
 
     /**
