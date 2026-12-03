@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\NotificationStatus;
 use App\Jobs\Concerns\ChecksNotificationStillDue;
 use App\Models\NotificationLog;
+use App\Notifications\MessageDocuments;
 use App\Notifications\NotificationRegistry;
 use App\Notifications\Redactor;
 use App\Notifications\SendResult;
@@ -63,7 +64,7 @@ class SendNotification implements ShouldQueue
         $log->increment('attempts');
 
         try {
-            $result = $provider->send($log->toMessage());
+            $result = $provider->send($log->toMessage(MessageDocuments::for($log)));
         } catch (Throwable $exception) {
             $result = SendResult::failed($exception->getMessage(), retryable: true);
         }

@@ -61,6 +61,30 @@ class WahaStatus extends Model
     }
 
     /**
+     * The state in a few words, for the providers and connection pages.
+     */
+    public function label(): string
+    {
+        if (! $this->exists) {
+            return __('Not checked yet');
+        }
+
+        if (! $this->reachable) {
+            return __('Cannot reach the WAHA server.');
+        }
+
+        return match ($this->status) {
+            'WORKING' => $this->phone === null ? __('Connected') : __('Connected as :phone', ['phone' => $this->phone]),
+            'SCAN_QR_CODE' => __('Waiting for the QR code to be scanned'),
+            'STARTING' => __('Starting'),
+            'STOPPED' => __('Stopped'),
+            'FAILED' => __('Failed'),
+            null => __('Not checked yet'),
+            default => $this->status,
+        };
+    }
+
+    /**
      * What a held send says about the session, until the next webhook or minute check reads the real state:
      * unreachable, disconnected (status unknown), or limited until the wait WAHA's error implies.
      */

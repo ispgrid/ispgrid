@@ -9,6 +9,9 @@ use App\Livewire\Concerns\ShowsToasts;
 use App\Models\NotificationProvider;
 use App\Models\NotificationRule;
 use App\Models\Plan;
+use App\Notifications\Contracts\SendsFiles;
+use App\Notifications\Contracts\SendsRuleText;
+use App\Notifications\MessageDocuments;
 use App\Notifications\NotificationRegistry;
 use App\Notifications\Notifier;
 use App\Notifications\PhoneNumber;
@@ -54,6 +57,16 @@ new #[Title('Notification rule')] class extends Component
 
     public string $approved_text = '';
 
+    /**
+     * Up to two more wordings, for a provider that sends the rule's own text: each message picks one at random.
+     *
+     * @var list<string>
+     */
+    public array $otherTexts = ['', ''];
+
+    /** Send the invoice or receipt PDF with the message (a provider that sends files, a trigger with a document). */
+    public bool $attachDocument = true;
+
     /** @var list<string> */
     public array $plans = [];
 
@@ -84,6 +97,8 @@ new #[Title('Notification rule')] class extends Component
         $this->template = array_map('strval', $model->template ?? []);
         $this->values = $model->values ?? [];
         $this->approved_text = (string) $model->approved_text;
+        $this->otherTexts = array_pad(array_slice(array_map('strval', $model->other_texts ?? []), 0, 2), 2, '');
+        $this->attachDocument = $model->attach_document;
         $this->plans = array_map('strval', $model->filters['plans'] ?? []);
         $this->serviceTypes = $model->filters['service_types'] ?? [];
         $this->statuses = array_map('strval', $model->filters['statuses'] ?? []);
@@ -242,6 +257,32 @@ new #[Title('Notification rule')] class extends Component
     }
 
     /**
+     * Whether the picked provider has no templates and sends the rule's own text (WAHA).
+     */
+    #[Computed]
+    public function sendsRuleText(): bool
+    {
+        return is_subclass_of((string) $this->registry()->providerClass($this->provider), SendsRuleText::class);
+    }
+
+    /**
+     * The attach box's label, when the provider sends files and the trigger has a document; else null.
+     */
+    #[Computed]
+    public function attachLabel(): ?string
+    {
+        if (! is_subclass_of((string) $this->registry()->providerClass($this->provider), SendsFiles::class)) {
+            return null;
+        }
+
+        return match (MessageDocuments::documentFor($this->trigger)) {
+            'invoice' => __('Attach the invoice PDF'),
+            'receipt' => __('Attach the receipt PDF'),
+            default => null,
+        };
+    }
+
+    /**
      * Whether the picked provider sends through DLT-registered templates (MSG91 SMS).
      */
     #[Computed]
@@ -337,6 +378,8 @@ new #[Title('Notification rule')] class extends Component
             'template' => collect($this->templateFields)->mapWithKeys(fn (SettingField $field): array => [$field->name => trim((string) ($this->template[$field->name] ?? ''))])->all(),
             'values' => array_values($this->values),
             'approved_text' => $this->approved_text === '' ? null : $this->approved_text,
+            'other_texts' => $this->sendsRuleText ? (array_values(array_filter(array_map('trim', $this->otherTexts), fn (string $text): bool => $text !== '')) ?: null) : null,
+            'attach_document' => $this->attachDocument,
         ];
 
         if ($this->ruleId === null) {
@@ -379,7 +422,7 @@ new #[Title('Notification rule')] class extends Component
         $log = $notifier->sendTest($rule, $to);
 
         match ($log->status) {
-            NotificationStatus::Sent => $this->toast(__('Test message sent.')),
+            NotificationStatus::Sent => $this->toast(MessageDocuments::missing($log) ? __('Test message sent. The PDF is attached on real messages.') : __('Test message sent.')),
             NotificationStatus::Failed => $this->toast($log->error ?? __('The test message failed.'), 'danger'),
             default => $this->toast(__('The provider is busy. The message will be tried again; see the message log.'), 'danger'),
         };
@@ -402,7 +445,10 @@ new #[Title('Notification rule')] class extends Component
                 }
             }],
             'values.*' => ['required', Rule::in(array_keys($this->placeholderOptions))],
-            'approved_text' => ['nullable', 'string', 'max:1000'],
+            'approved_text' => [$this->sendsRuleText ? 'required' : 'nullable', 'string', 'max:1000'],
+            'otherTexts' => ['array', 'max:2'],
+            'otherTexts.*' => ['nullable', 'string', 'max:1000'],
+            'attachDocument' => ['boolean'],
             'plans' => ['array'],
             'plans.*' => [Rule::exists(Plan::class, 'id')],
             'serviceTypes' => ['array'],
@@ -427,7 +473,7 @@ new #[Title('Notification rule')] class extends Component
      */
     private function attributeNames(): array
     {
-        $names = ['values.*' => __('value')];
+        $names = ['values.*' => __('value'), 'approved_text' => $this->sendsRuleText ? __('message text') : __('approved text'), 'otherTexts.*' => __('other wording')];
 
         foreach ([...$this->triggerFields, ...$this->templateFields] as $field) {
             $names["triggerSettings.{$field->name}"] = $field->label;

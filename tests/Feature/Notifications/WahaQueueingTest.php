@@ -106,7 +106,7 @@ describe('documents', function () {
         $rule = wahaRule(['trigger' => 'recharge_done', 'trigger_settings' => []]);
         $invoice = app(IssueInvoice::class)->handle($this->account, billingLines('500'), false, InvoiceKind::Recharge, now());
         $recharge = Recharge::factory()->create(['account_id' => $this->account->id, 'invoice_id' => $invoice->id]);
-        $log = NotificationLog::factory()->create(['provider' => 'waha', 'notification_rule_id' => $rule->id, 'recharge_id' => $recharge->id]);
+        $log = NotificationLog::factory()->create(['provider' => 'waha', 'once_key' => fake()->uuid(), 'notification_rule_id' => $rule->id, 'recharge_id' => $recharge->id]);
 
         $files = MessageDocuments::for($log);
 
@@ -122,7 +122,7 @@ describe('documents', function () {
     it('sends the text alone for a recharge without an invoice', function () {
         $rule = wahaRule(['trigger' => 'recharge_done', 'trigger_settings' => []]);
         $recharge = Recharge::factory()->create(['account_id' => $this->account->id, 'invoice_id' => null]);
-        $log = NotificationLog::factory()->create(['provider' => 'waha', 'notification_rule_id' => $rule->id, 'recharge_id' => $recharge->id]);
+        $log = NotificationLog::factory()->create(['provider' => 'waha', 'once_key' => fake()->uuid(), 'notification_rule_id' => $rule->id, 'recharge_id' => $recharge->id]);
 
         expect(MessageDocuments::for($log))->toBe([])
             ->and(MessageDocuments::missing($log))->toBeFalse();
@@ -133,7 +133,7 @@ describe('documents', function () {
         $invoice = app(IssueInvoice::class)->handle($this->account, billingLines('500'), false, InvoiceKind::Recharge, now());
         $recharge = Recharge::factory()->create(['account_id' => $this->account->id, 'invoice_id' => $invoice->id]);
         $invoice->update(['status' => InvoiceStatus::Cancelled]);
-        $log = NotificationLog::factory()->create(['provider' => 'waha', 'notification_rule_id' => $rule->id, 'recharge_id' => $recharge->id]);
+        $log = NotificationLog::factory()->create(['provider' => 'waha', 'once_key' => fake()->uuid(), 'notification_rule_id' => $rule->id, 'recharge_id' => $recharge->id]);
 
         expect(MessageDocuments::for($log))->toBe([])
             ->and(MessageDocuments::missing($log))->toBeTrue();
@@ -143,7 +143,7 @@ describe('documents', function () {
         $rule = wahaRule(['trigger' => 'payment_recorded', 'trigger_settings' => []]);
         $invoice = app(IssueInvoice::class)->handle($this->account, billingLines('500'), false, InvoiceKind::Manual, now());
         $payments = Payment::factory()->count(2)->create(['invoice_id' => $invoice->id, 'amount' => '100.00']);
-        $log = NotificationLog::factory()->create(['provider' => 'waha', 'notification_rule_id' => $rule->id, 'payment_ids' => $payments->pluck('id')->all()]);
+        $log = NotificationLog::factory()->create(['provider' => 'waha', 'once_key' => fake()->uuid(), 'notification_rule_id' => $rule->id, 'payment_ids' => $payments->pluck('id')->all()]);
 
         expect(array_map(fn ($file): string => $file->filename, MessageDocuments::for($log)))
             ->toBe(["Receipt-RCPT-{$payments[0]->id}.pdf", "Receipt-RCPT-{$payments[1]->id}.pdf"]);
@@ -154,8 +154,8 @@ describe('documents', function () {
         $invoice = app(IssueInvoice::class)->handle($this->account, billingLines('500'), false, InvoiceKind::Manual, now());
         $payment = Payment::factory()->create(['invoice_id' => $invoice->id]);
 
-        expect(MessageDocuments::for(NotificationLog::factory()->create(['provider' => 'waha', 'notification_rule_id' => $rule->id, 'payment_ids' => [$payment->id]])))->toBe([])
-            ->and(MessageDocuments::for(NotificationLog::factory()->create(['provider' => 'fake', 'notification_rule_id' => $rule->id, 'payment_ids' => [$payment->id]])))->toBe([]);
+        expect(MessageDocuments::for(NotificationLog::factory()->create(['provider' => 'waha', 'once_key' => fake()->uuid(), 'notification_rule_id' => $rule->id, 'payment_ids' => [$payment->id]])))->toBe([])
+            ->and(MessageDocuments::for(NotificationLog::factory()->create(['provider' => 'fake', 'once_key' => fake()->uuid(), 'notification_rule_id' => $rule->id, 'payment_ids' => [$payment->id]])))->toBe([]);
     });
 
     it('makes a sample invoice and receipt from made-up data', function () {

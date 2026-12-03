@@ -28,10 +28,13 @@ use Throwable;
 /**
  * The PDFs a message carries, rendered in memory at send time and never written to disk: a recharge message gets
  * its invoice, a payment message the receipt of each payment. Only for providers that send files, and only when the
- * rule's "Attach" box is on.
+ * rule's "Attach" box is on. A Send test (a row without a once-key) gets a sample made from made-up data instead.
  */
 final class MessageDocuments
 {
+    /** @var array<string, ?Attachment> samples made in this request, by trigger */
+    private static array $samples = [];
+
     /** Triggers whose messages can carry the invoice. */
     public const INVOICE_TRIGGERS = [RechargeDone::class];
 
@@ -45,6 +48,12 @@ final class MessageDocuments
     {
         if (! self::attaches($log)) {
             return [];
+        }
+
+        if ($log->once_key === null) {
+            $sample = self::sample((string) $log->rule?->trigger);
+
+            return $sample === null ? [] : [$sample];
         }
 
         $files = [];
@@ -71,6 +80,10 @@ final class MessageDocuments
             return false;
         }
 
+        if ($log->once_key === null) {
+            return self::documentFor((string) $log->rule?->trigger) !== null && self::sample((string) $log->rule?->trigger) === null;
+        }
+
         $invoiceGone = $log->recharge?->invoice_id !== null && self::invoice($log) === null;
 
         return $invoiceGone || count(self::payments($log)) < count($log->payment_ids ?? []);
@@ -93,6 +106,15 @@ final class MessageDocuments
      * typed-in test number. Null when the trigger has no document or the sample cannot be rendered.
      */
     public static function sample(string $trigger): ?Attachment
+    {
+        if (array_key_exists($trigger, self::$samples)) {
+            return self::$samples[$trigger];
+        }
+
+        return self::$samples[$trigger] = self::makeSample($trigger);
+    }
+
+    private static function makeSample(string $trigger): ?Attachment
     {
         $document = self::documentFor($trigger);
 

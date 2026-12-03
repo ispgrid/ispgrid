@@ -187,6 +187,7 @@ final class ActivityFormatter
             'went-down' => __('NAS went down'),
             'came-back' => __('NAS back up'),
             'operator-alerts' => __('Operator alerts changed'),
+            'waha-risk-accepted' => __('WhatsApp ban risk accepted'),
             default => isset(self::$eventLabels[(string) $activity->event]) ? (self::$eventLabels[(string) $activity->event])() : (string) $activity->event,
         };
     }
