@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\Providers\WahaWhatsApp;
+use App\Notifications\Waha\SessionState;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -58,6 +59,35 @@ class WahaStatus extends Model
     public function isLimited(CarbonImmutable $now): bool
     {
         return $this->limited_until !== null && $this->limited_until->greaterThan($now);
+    }
+
+    /**
+     * The bar on top of every panel page while WAHA is on: red when WhatsApp has been down for two minutes, amber
+     * while WhatsApp limits new chats. Only for staff who can fix it (manage-notification-providers).
+     *
+     * @return ?array{tone: 'danger'|'warning', text: string, link: ?string}
+     */
+    public static function bannerFor(?User $user, CarbonImmutable $now): ?array
+    {
+        if ($user === null || ! $user->can('manage-notification-providers') || ! in_array(WahaWhatsApp::key(), NotificationProvider::enabledKeys(), true)) {
+            return null;
+        }
+
+        $state = self::current();
+
+        if ($state->down_since !== null && $state->down_since->diffInSeconds($now) >= SessionState::DOWN_GRACE_SECONDS) {
+            return [
+                'tone' => 'danger',
+                'text' => $state->reachable ? __('WhatsApp is disconnected. Messages are waiting.') : __('Cannot reach the WAHA server. Messages are waiting.'),
+                'link' => __('Reconnect now'),
+            ];
+        }
+
+        if ($state->isLimited($now)) {
+            return ['tone' => 'warning', 'text' => __('WhatsApp limited new chats until :time.', ['time' => $state->limited_until?->format('d M H:i')]), 'link' => null];
+        }
+
+        return null;
     }
 
     /**

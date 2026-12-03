@@ -188,7 +188,7 @@ new #[Title('Notification providers')] class extends Component
         return [
             'status' => $state->label(),
             'connected' => $state->isConnected(),
-            'connectionUrl' => url('notifications/whatsapp'),
+            'connectionUrl' => route('waha.connection'),
             'installUrl' => url('notifications/whatsapp/install'),
             'disk' => $disk === null ? null : [
                 'text' => __('WAHA disk: :used of :total', ['used' => self::gigabytes($disk['used']), 'total' => self::gigabytes($disk['total'])]),

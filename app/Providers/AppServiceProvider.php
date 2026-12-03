@@ -15,6 +15,7 @@ use App\Enums\Permission;
 use App\Http\Middleware\SelfcareSession;
 use App\Models\Account;
 use App\Models\Invoice;
+use App\Models\NotificationProvider;
 use App\Models\OnlinePayment;
 use App\Models\Passkey;
 use App\Models\Plan;
@@ -214,6 +215,8 @@ class AppServiceProvider extends ServiceProvider
         $menu->add(new NavItem('notifications', fn (): string => __('Message log'), 'notification-log.index', 'chat-bubble-left-right', ['notification-log.*'], $can('view-notification-log'), 20));
         $menu->add(new NavItem('notifications', fn (): string => __('Providers'), 'notifications.providers', 'paper-airplane', ['notifications.providers'], $can('manage-notification-providers'), 30));
         $menu->add(new NavItem('notifications', fn (): string => __('Operator alerts'), 'notifications.alerts', 'bell-alert', ['notifications.alerts'], $can('manage-notification-providers'), 40));
+        $menu->add(new NavItem('notifications', fn (): string => __('WhatsApp connection'), 'waha.connection', 'qr-code', ['waha.*'],
+            fn (User $user): bool => $user->can('manage-notification-providers') && in_array(WahaWhatsApp::key(), NotificationProvider::enabledKeys(), true), 50));
 
         // Invoices and Payments: shown while invoicing is on, or once there is an invoice to look at.
         $billing = fn (User $user): bool => $user->can('view-invoices') && (BillingSettings::current()->enabled || Invoice::query()->exists());

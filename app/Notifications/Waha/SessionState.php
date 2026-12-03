@@ -123,7 +123,7 @@ final class SessionState
 
         if ($down && ! $state->alerted_down && $state->down_since->diffInSeconds($now) >= self::DOWN_GRACE_SECONDS) {
             OperatorAlerts::send(OperatorAlerts::WHATSAPP_DOWN, $state->reachable
-                ? __('WhatsApp is disconnected (:status). Messages are waiting. Reconnect: :url', ['status' => $state->status ?? '?', 'url' => url('notifications/whatsapp')])
+                ? __('WhatsApp is disconnected (:status). Messages are waiting. Reconnect: :url', ['status' => $state->status ?? '?', 'url' => route('waha.connection')])
                 : __('WhatsApp is disconnected: the panel cannot reach the WAHA server. Messages are waiting.'));
             $state->fill(['alerted_down' => true])->save();
         }

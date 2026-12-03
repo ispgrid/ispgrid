@@ -36,6 +36,8 @@
                     <x-app-logo :href="route('dashboard')" wire:navigate />
                 </header>
 
+                <x-waha-bar />
+
                 {{ $slot }}
             </div>
         </div>
