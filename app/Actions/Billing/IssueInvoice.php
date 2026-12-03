@@ -69,11 +69,9 @@ final class IssueInvoice
 
         return DB::transaction(function () use ($settings, $account, $draft, $kind, $issueDate, $payment, $periodFrom, $periodTo, $validityText, $rechargeId, $replaces, $customerServiceId): Invoice {
             $number = (new InvoiceNumbers($settings))->next($issueDate);
-            $customer = CustomerSnapshot::of($account, $settings);
-            $setup = $settings->tax();
-            $grouping = (string) AppSetting::valueOf('number_grouping', 'international');
 
             $invoice = Invoice::query()->create([
+                ...self::printed($account, $draft, $settings),
                 'number' => $number['number'],
                 'series' => $number['series'],
                 'sequence' => $number['sequence'],
@@ -83,55 +81,17 @@ final class IssueInvoice
                 'replaces_invoice_id' => $replaces?->id,
                 'kind' => $kind,
                 'status' => InvoiceStatus::Unpaid,
-                'title' => $settings->invoiceTitle(),
                 'issue_date' => $issueDate,
                 'due_date' => $issueDate->copy()->addDays($account->payment_terms_days),
                 'terms_days' => $account->payment_terms_days,
                 'period_from' => $periodFrom,
                 'period_to' => $periodTo,
                 'validity_text' => $validityText,
-                'place_of_supply' => $customer['place_of_supply'],
-                'tax_setup' => $setup->id(),
-                'item_code_label' => $setup->itemCodeLabel(),
-                'company' => array_merge($settings->company->toArray(), [
-                    'logo' => $settings->logo,
-                    'currency' => [
-                        'code' => $settings->currencyCode,
-                        'symbol' => (string) AppSetting::valueOf('currency_symbol', ''),
-                        'decimals' => $settings->decimals,
-                        'grouping' => $grouping,
-                    ],
-                ]),
-                'customer' => $customer,
-                'taxable_total' => $draft->taxableTotal,
-                'tax_total' => $draft->taxTotal,
-                'round_off' => $draft->roundOff,
-                'total' => $draft->total,
-                'paid_total' => '0',
-                'balance' => $draft->total,
-                'total_in_words' => AmountInWords::format($draft->total, $settings->currencyCode, $grouping === 'indian', $settings->decimals),
                 'user_id' => auth()->id(),
             ]);
 
-            foreach ($draft->lines as $position => $line) {
-                $invoice->lines()->create([
-                    'position' => $position + 1,
-                    'item_id' => $line->input->itemId,
-                    'description' => $line->input->description,
-                    'sub_description' => $line->input->subDescription,
-                    'item_code' => $line->input->itemCode,
-                    'quantity' => $line->input->quantity,
-                    'unit_price' => $line->input->unitPrice,
-                    'discount_percent' => $line->input->discountAmount === null ? $line->input->discountPercent : '0',
-                    'discount_amount' => $line->discountAmount,
-                    'taxable' => $line->taxable,
-                    'taxed' => $line->input->taxed,
-                ]);
-            }
-
-            foreach ($draft->taxLines as $position => $taxLine) {
-                $invoice->taxLines()->create(['position' => $position + 1, 'name' => $taxLine->name, 'rate' => $taxLine->rate, 'amount' => $taxLine->amount]);
-            }
+            $invoice->lines()->createMany(self::lineRows($draft));
+            $invoice->taxLines()->createMany(self::taxRows($draft));
 
             $invoice->refreshStatus();
 
@@ -147,5 +107,82 @@ final class IssueInvoice
 
             return $invoice->refresh();
         }, attempts: 3);
+    }
+
+    /**
+     * What an invoice prints that is copied in at issue: the title, the company and customer, the tax setup and the
+     * amounts. Also used for the sample invoice a Send test attaches.
+     *
+     * @return array<string, mixed>
+     */
+    public static function printed(Account $account, InvoiceDraft $draft, BillingSettings $settings): array
+    {
+        $customer = CustomerSnapshot::of($account, $settings);
+        $setup = $settings->tax();
+        $grouping = (string) AppSetting::valueOf('number_grouping', 'international');
+
+        return [
+            'title' => $settings->invoiceTitle(),
+            'place_of_supply' => $customer['place_of_supply'],
+            'tax_setup' => $setup->id(),
+            'item_code_label' => $setup->itemCodeLabel(),
+            'company' => array_merge($settings->company->toArray(), [
+                'logo' => $settings->logo,
+                'currency' => [
+                    'code' => $settings->currencyCode,
+                    'symbol' => (string) AppSetting::valueOf('currency_symbol', ''),
+                    'decimals' => $settings->decimals,
+                    'grouping' => $grouping,
+                ],
+            ]),
+            'customer' => $customer,
+            'taxable_total' => $draft->taxableTotal,
+            'tax_total' => $draft->taxTotal,
+            'round_off' => $draft->roundOff,
+            'total' => $draft->total,
+            'paid_total' => '0',
+            'balance' => $draft->total,
+            'total_in_words' => AmountInWords::format($draft->total, $settings->currencyCode, $grouping === 'indian', $settings->decimals),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function lineRows(InvoiceDraft $draft): array
+    {
+        $rows = [];
+
+        foreach ($draft->lines as $position => $line) {
+            $rows[] = [
+                'position' => $position + 1,
+                'item_id' => $line->input->itemId,
+                'description' => $line->input->description,
+                'sub_description' => $line->input->subDescription,
+                'item_code' => $line->input->itemCode,
+                'quantity' => $line->input->quantity,
+                'unit_price' => $line->input->unitPrice,
+                'discount_percent' => $line->input->discountAmount === null ? $line->input->discountPercent : '0',
+                'discount_amount' => $line->discountAmount,
+                'taxable' => $line->taxable,
+                'taxed' => $line->input->taxed,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array{position: int, name: string, rate: string, amount: string}>
+     */
+    public static function taxRows(InvoiceDraft $draft): array
+    {
+        $rows = [];
+
+        foreach ($draft->taxLines as $position => $taxLine) {
+            $rows[] = ['position' => $position + 1, 'name' => $taxLine->name, 'rate' => $taxLine->rate, 'amount' => $taxLine->amount];
+        }
+
+        return $rows;
     }
 }

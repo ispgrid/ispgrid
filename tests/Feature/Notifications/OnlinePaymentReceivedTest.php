@@ -40,7 +40,8 @@ it('confirms an online payment once, with its amount, receipt and what is still 
 
     $log = NotificationLog::query()->sole();
     expect($log->once_key)->toBe("rule:{$rule->id}:online-payment:{$payment->public_id}")
-        ->and($log->values)->toBe(['118.00', 'RCPT-'.Payment::query()->sole()->id, $this->invoice->number, 'Online (Test gateway)', '0.00']);
+        ->and($log->values)->toBe(['118.00', 'RCPT-'.Payment::query()->sole()->id, $this->invoice->number, 'Online (Test gateway)', '0.00'])
+        ->and($log->payment_ids)->toBe([Payment::query()->sole()->id]);
     Queue::assertPushed(SendNotification::class, 1);
 });
 
