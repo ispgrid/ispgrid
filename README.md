@@ -335,18 +335,28 @@ ISPGrid stands on the work of these projects. Thank you to everyone who builds a
 - [Certbot](https://certbot.eff.org) and [Let's Encrypt](https://letsencrypt.org): HTTPS certificates
 - [WireGuard](https://www.wireguard.com), [strongSwan](https://www.strongswan.org) and [xl2tpd](https://github.com/xelerance/xl2tpd): tunnels for NAS that are not on your network
 - [Ubuntu](https://ubuntu.com): the supported server
+- [Docker](https://www.docker.com): runs WAHA, only when you install it with `sudo ispgrid waha install`
 
 **The panel**
 - [Laravel](https://laravel.com), with [Fortify](https://github.com/laravel/fortify) (login, two-factor) and [Passkeys](https://github.com/laravel/passkeys)
 - [Livewire](https://livewire.laravel.com) and [Blaze](https://github.com/livewire/blaze), with [Alpine.js](https://alpinejs.dev)
-- [Tailwind CSS](https://tailwindcss.com) and [Vite](https://vite.dev)
+- [Tailwind CSS](https://tailwindcss.com), [Vite](https://vite.dev) and [Vite+](https://viteplus.dev)
 - [Heroicons](https://heroicons.com): icons
 - [spatie/laravel-activitylog](https://github.com/spatie/laravel-activitylog): the activity log
+- [spatie/laravel-permission](https://github.com/spatie/laravel-permission): staff roles and permissions
+- [BaconQrCode](https://github.com/Bacon/BaconQrCode): QR codes for two-factor login and hotspot voucher cards
 - [Dompdf](https://github.com/dompdf/dompdf) and [DejaVu fonts](https://dejavu-fonts.github.io): invoice and receipt PDFs
 - [Geist](https://vercel.com/font), [JetBrains Mono](https://www.jetbrains.com/lp/mono/), [Noto Sans Devanagari](https://fonts.google.com/noto/specimen/Noto+Sans+Devanagari) and [Noto Sans Bengali](https://fonts.google.com/noto/specimen/Noto+Sans+Bengali): fonts
 
+**Messages and alerts**
+- [WAHA](https://waha.devlike.pro) (WhatsApp HTTP API): WhatsApp from your own number, optional and at your own risk
+- [wacrm](https://wacrm.tech): WhatsApp through the official Cloud API
+- [MSG91](https://msg91.com): SMS
+- [Telegram](https://core.telegram.org/bots/api): alerts to the operator
+
 **Testing and tooling**
 - [Pest](https://pestphp.com), [Larastan](https://github.com/larastan/larastan), [Laravel Pint](https://github.com/laravel/pint)
+- [Faker](https://github.com/FakerPHP/Faker), [Mockery](https://github.com/mockery/mockery) and [Collision](https://github.com/nunomaduro/collision)
 
 Each keeps its own licence. ISPGrid is not affiliated with or endorsed by any of these projects.
 
