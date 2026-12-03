@@ -2043,5 +2043,6 @@
     "Install WAHA": "WAHA انسٹال کریں",
     "WAHA refused the API key.": "WAHA نے API key قبول نہیں کی۔",
     "WAHA did not create the session.": "WAHA نے سیشن نہیں بنایا۔",
-    "WAHA did not do it: HTTP :status.": "WAHA نے یہ نہیں کیا: HTTP :status۔"
+    "WAHA did not do it: HTTP :status.": "WAHA نے یہ نہیں کیا: HTTP :status۔",
+    "Receipt :number": "رسید :number"
 }

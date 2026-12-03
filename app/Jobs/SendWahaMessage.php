@@ -35,10 +35,17 @@ class SendWahaMessage implements ShouldQueue
 
     public int $timeout = 300;
 
-    public function __construct(public int $logId) {}
+    /**
+     * @param  ?int  $until  when to give up (a Unix time): a day after it was queued, also when queued again by Retry
+     */
+    public function __construct(public int $logId, public ?int $until = null) {}
 
     public function retryUntil(): DateTimeInterface
     {
+        if ($this->until !== null) {
+            return CarbonImmutable::createFromTimestamp($this->until);
+        }
+
         $created = NotificationLog::query()->whereKey($this->logId)->value('created_at');
 
         return CarbonImmutable::parse($created ?? now())->addDay();

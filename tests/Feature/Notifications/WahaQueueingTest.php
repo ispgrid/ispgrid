@@ -16,6 +16,7 @@ use App\Models\Recharge;
 use App\Notifications\MessageDocuments;
 use App\Notifications\NotificationRegistry;
 use App\Notifications\Notifier;
+use App\Notifications\PaymentNotice;
 use Carbon\CarbonImmutable;
 use Database\Seeders\AppSettingSeeder;
 use Illuminate\Support\Facades\Queue;
@@ -147,6 +148,25 @@ describe('documents', function () {
 
         expect(array_map(fn ($file): string => $file->filename, MessageDocuments::for($log)))
             ->toBe(["Receipt-RCPT-{$payments[0]->id}.pdf", "Receipt-RCPT-{$payments[1]->id}.pdf"]);
+    });
+
+    it('sends each further receipt as its own paced message', function () {
+        wahaRule(['trigger' => 'payment_recorded', 'trigger_settings' => []]);
+        $invoice = app(IssueInvoice::class)->handle($this->account, billingLines('500'), false, InvoiceKind::Manual, now());
+        $payments = Payment::factory()->count(3)->create(['invoice_id' => $invoice->id, 'amount' => '100.00']);
+
+        app(Notifier::class)->fire('payment_recorded', $this->account, payment: new PaymentNotice('online-7', '300.00', 'RCPT-7', 'INV-1', 'Online', '0.00'), paymentIds: $payments->pluck('id')->all());
+
+        $logs = NotificationLog::query()->orderBy('id')->get();
+        expect($logs)->toHaveCount(3)
+            ->and($logs[0]->payment_ids)->toBe([$payments[0]->id])
+            ->and($logs[0]->preview)->toBe('Dear Asha, hello.')
+            ->and($logs[1]->payment_ids)->toBe([$payments[1]->id])
+            ->and($logs[1]->preview)->toBe("Receipt RCPT-{$payments[1]->id}")
+            ->and($logs[2]->preview)->toBe("Receipt RCPT-{$payments[2]->id}")
+            ->and(array_map(fn ($file): string => $file->filename, MessageDocuments::for($logs[1])))->toBe(["Receipt-RCPT-{$payments[1]->id}.pdf"]);
+        Queue::assertPushedOn('whatsapp-now', SendWahaMessage::class);
+        Queue::assertPushed(SendWahaMessage::class, 3);
     });
 
     it('attaches nothing when the rule says not to, or for a provider that sends no files', function () {

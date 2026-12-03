@@ -17,6 +17,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
 beforeEach(function () {
@@ -168,6 +169,16 @@ it('gives up a day after it was queued', function () {
 
     expect($log->fresh()->status)->toBe(NotificationStatus::Failed)
         ->and($log->fresh()->error)->toBe('WhatsApp was disconnected.');
+});
+
+it('gives a message retried from the log a fresh day', function () {
+    Queue::fake();
+    $log = wahaLog(['status' => NotificationStatus::Failed, 'error' => 'API key refused']);
+    $this->travel(2)->days();
+
+    app(Notifier::class)->retry($log);
+
+    Queue::assertPushed(SendWahaMessage::class, fn (SendWahaMessage $job): bool => $job->retryUntil()->equalTo(now()->addDay()));
 });
 
 it('fails a number that is not on WhatsApp at once', function () {

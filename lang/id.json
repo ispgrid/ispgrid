@@ -2043,5 +2043,6 @@
     "Install WAHA": "Pasang WAHA",
     "WAHA refused the API key.": "WAHA menolak kunci API.",
     "WAHA did not create the session.": "WAHA tidak membuat sesi.",
-    "WAHA did not do it: HTTP :status.": "WAHA tidak melakukannya: HTTP :status."
+    "WAHA did not do it: HTTP :status.": "WAHA tidak melakukannya: HTTP :status.",
+    "Receipt :number": "Kuitansi :number"
 }

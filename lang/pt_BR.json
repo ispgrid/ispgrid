@@ -2043,5 +2043,6 @@
     "Install WAHA": "Instalar o WAHA",
     "WAHA refused the API key.": "O WAHA recusou a chave de API.",
     "WAHA did not create the session.": "O WAHA não criou a sessão.",
-    "WAHA did not do it: HTTP :status.": "O WAHA não fez isso: HTTP :status."
+    "WAHA did not do it: HTTP :status.": "O WAHA não fez isso: HTTP :status.",
+    "Receipt :number": "Recibo :number"
 }

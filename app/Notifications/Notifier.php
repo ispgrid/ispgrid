@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Billing\Pdf\ReceiptView;
 use App\Enums\NotificationStatus;
 use App\Jobs\SendNotification;
 use App\Jobs\SendWahaMessage;
@@ -11,8 +12,10 @@ use App\Models\CustomerService;
 use App\Models\NotificationLog;
 use App\Models\NotificationProvider;
 use App\Models\NotificationRule;
+use App\Models\Payment;
 use App\Models\Recharge;
 use App\Notifications\Contracts\PaymentTrigger;
+use App\Notifications\Contracts\SendsFiles;
 use App\Notifications\Contracts\SendsRuleText;
 use App\Notifications\Contracts\ServiceTrigger;
 use App\Notifications\Contracts\Trigger;
@@ -187,7 +190,7 @@ final class Notifier
     public function dispatchSend(NotificationLog $log): void
     {
         if ($log->provider === WahaWhatsApp::key()) {
-            SendWahaMessage::dispatch($log->id)->onQueue($log->scheduled ? 'whatsapp-later' : 'whatsapp-now')->afterCommit();
+            SendWahaMessage::dispatch($log->id, CarbonImmutable::now()->addDay()->getTimestamp())->onQueue($log->scheduled ? 'whatsapp-later' : 'whatsapp-now')->afterCommit();
 
             return;
         }
@@ -245,6 +248,9 @@ final class Notifier
             return null;
         }
 
+        sort($paymentIds);
+        $receiptsApart = is_subclass_of($provider, SendsFiles::class) && $rule->attach_document && count($paymentIds) > 1;
+
         $raw = PhoneNumber::rawFor($account, $provider::channel());
         $to = PhoneNumber::fromSettings($raw);
         $result = $this->placeholders->values($rule->values ?? [], $account, $recharge, $now, $payment, $service, Placeholders::maxLengthFor($provider));
@@ -259,7 +265,7 @@ final class Notifier
                 'notification_rule_id' => $rule->id,
                 'account_id' => $account->id,
                 'recharge_id' => $recharge?->id,
-                'payment_ids' => $paymentIds === [] ? null : $paymentIds,
+                'payment_ids' => $paymentIds === [] ? null : ($receiptsApart ? [$paymentIds[0]] : $paymentIds),
                 'provider' => $rule->provider,
                 'channel' => $provider::channel(),
                 'to' => $to ?? mb_substr((string) $raw, 0, 30),
@@ -281,9 +287,39 @@ final class Notifier
 
         if ($status === NotificationStatus::Queued) {
             $this->dispatchSend($log);
+
+            foreach ($receiptsApart ? $this->furtherReceipts($log, array_slice($paymentIds, 1)) : [] as $receipt) {
+                $this->dispatchSend($receipt);
+            }
         }
 
         return $log;
+    }
+
+    /**
+     * A message that sends files carries one receipt; each further one goes as its own message (captioned with its
+     * number), so WAHA's pacing and the per-number limit count every message WhatsApp sees.
+     *
+     * @param  list<int>  $paymentIds
+     * @return list<NotificationLog>
+     */
+    private function furtherReceipts(NotificationLog $log, array $paymentIds): array
+    {
+        $logs = [];
+
+        foreach (Payment::query()->whereIn('id', $paymentIds)->orderBy('id')->get() as $payment) {
+            $logs[] = NotificationLog::query()->create([
+                ...$log->only(['notification_rule_id', 'account_id', 'provider', 'channel', 'to', 'template', 'scheduled']),
+                'payment_ids' => [$payment->id],
+                'values' => [],
+                'preview' => __('Receipt :number', ['number' => ReceiptView::number($payment)]),
+                'status' => NotificationStatus::Queued,
+                'once_key' => $log->once_key.':receipt:'.$payment->id,
+                'has_secret' => false,
+            ]);
+        }
+
+        return $logs;
     }
 
     /**

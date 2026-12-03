@@ -2043,5 +2043,6 @@
     "Install WAHA": "تثبيت WAHA",
     "WAHA refused the API key.": "رفض WAHA مفتاح API.",
     "WAHA did not create the session.": "لم ينشئ WAHA الجلسة.",
-    "WAHA did not do it: HTTP :status.": "لم يفعل WAHA ذلك: HTTP :status."
+    "WAHA did not do it: HTTP :status.": "لم يفعل WAHA ذلك: HTTP :status.",
+    "Receipt :number": "إيصال :number"
 }
