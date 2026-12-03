@@ -47,6 +47,14 @@ final class RulePresets
                 'values' => ['customer_name', 'payment_amount', 'receipt_number', 'isp_name'],
                 'text' => 'Dear {1}, we received your payment of {2}, receipt {3}. Thank you, {4}',
             ],
+            'payment-recorded' => [
+                'label' => __('Payment recorded'),
+                'name' => __('Payment recorded'),
+                'trigger' => 'payment_recorded',
+                'settings' => [],
+                'values' => ['customer_name', 'payment_amount', 'receipt_number', 'balance_due', 'isp_name'],
+                'text' => 'Dear {1}, we received {2} (receipt {3}). Still due: {4}. Thank you, {5}',
+            ],
             'welcome' => [
                 'label' => __('Welcome, when a customer is added'),
                 'name' => __('Welcome'),

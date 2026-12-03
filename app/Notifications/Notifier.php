@@ -80,9 +80,12 @@ final class Notifier
     /**
      * An event happened (a recharge, a new customer): message the customer for every enabled rule on it.
      * Called inside the caller's transaction; the job is queued after the commit. A secret (a new password) is held
-     * encrypted on each message, apart from its values, until that message is sent.
+     * encrypted on each message, apart from its values, until that message is sent. $paymentIds are the payments the
+     * message is about, so a provider that sends files can attach their receipts.
+     *
+     * @param  list<int>  $paymentIds
      */
-    public function fire(string $triggerKey, Account $account, ?Recharge $recharge = null, ?PaymentNotice $payment = null, ?string $secret = null): void
+    public function fire(string $triggerKey, Account $account, ?Recharge $recharge = null, ?PaymentNotice $payment = null, ?string $secret = null, array $paymentIds = []): void
     {
         $trigger = $this->registry->trigger($triggerKey);
 
@@ -94,7 +97,7 @@ final class Notifier
         $account->loadMissing('plan');
 
         foreach ($this->rulesFor($triggerKey, $account) as $rule) {
-            $this->queue($rule, $trigger, $account, $recharge, $now, $payment, $secret);
+            $this->queue($rule, $trigger, $account, $recharge, $now, $payment, $secret, paymentIds: $paymentIds);
         }
     }
 
@@ -201,7 +204,10 @@ final class Notifier
             ->when($statuses !== [], fn (Builder $q) => $q->whereIn('status_id', $statuses));
     }
 
-    private function queue(NotificationRule $rule, Trigger $trigger, Account $account, ?Recharge $recharge, CarbonImmutable $now, ?PaymentNotice $payment = null, ?string $secret = null, ?CustomerService $service = null): ?NotificationLog
+    /**
+     * @param  list<int>  $paymentIds
+     */
+    private function queue(NotificationRule $rule, Trigger $trigger, Account $account, ?Recharge $recharge, CarbonImmutable $now, ?PaymentNotice $payment = null, ?string $secret = null, ?CustomerService $service = null, array $paymentIds = []): ?NotificationLog
     {
         $provider = $this->registry->providerClass($rule->provider);
         $key = match (true) {
@@ -227,6 +233,8 @@ final class Notifier
             $log = NotificationLog::query()->create([
                 'notification_rule_id' => $rule->id,
                 'account_id' => $account->id,
+                'recharge_id' => $recharge?->id,
+                'payment_ids' => $paymentIds === [] ? null : $paymentIds,
                 'provider' => $rule->provider,
                 'channel' => $provider::channel(),
                 'to' => $to ?? mb_substr((string) $raw, 0, 30),

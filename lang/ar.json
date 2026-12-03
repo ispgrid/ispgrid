@@ -1963,5 +1963,6 @@
     "WhatsApp limited new chats (timelock).": "قيّد WhatsApp المحادثات الجديدة (timelock).",
     "WhatsApp limited new chats (capping).": "قيّد WhatsApp المحادثات الجديدة (capping).",
     "WhatsApp is disconnected.": "WhatsApp غير متصل.",
-    "API key refused": "رُفض مفتاح API"
+    "API key refused": "رُفض مفتاح API",
+    "When staff record a payment": "عندما يسجّل الموظفون دفعة"
 }

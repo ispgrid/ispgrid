@@ -27,6 +27,7 @@ use App\Notifications\Triggers\AfterExpiry;
 use App\Notifications\Triggers\BeforeExpiry;
 use App\Notifications\Triggers\CustomerCreated;
 use App\Notifications\Triggers\OnlinePaymentReceived;
+use App\Notifications\Triggers\PaymentRecorded;
 use App\Notifications\Triggers\PppoePassword;
 use App\Notifications\Triggers\RechargeDone;
 use App\Notifications\Triggers\SelfcareLogin;
@@ -115,7 +116,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(NotificationRegistry::class, function (): NotificationRegistry {
             $registry = new NotificationRegistry;
 
-            foreach ([BeforeExpiry::class, AfterExpiry::class, RechargeDone::class, CustomerCreated::class, OnlinePaymentReceived::class, SelfcareLogin::class, PppoePassword::class, ServiceExpiresSoon::class, ServiceExpired::class] as $trigger) {
+            foreach ([BeforeExpiry::class, AfterExpiry::class, RechargeDone::class, CustomerCreated::class, OnlinePaymentReceived::class, PaymentRecorded::class, SelfcareLogin::class, PppoePassword::class, ServiceExpiresSoon::class, ServiceExpired::class] as $trigger) {
                 $registry->registerTrigger($trigger);
             }
 

@@ -1963,5 +1963,6 @@
     "WhatsApp limited new chats (timelock).": "O WhatsApp limitou novas conversas (timelock).",
     "WhatsApp limited new chats (capping).": "O WhatsApp limitou novas conversas (capping).",
     "WhatsApp is disconnected.": "O WhatsApp está desconectado.",
-    "API key refused": "Chave de API recusada"
+    "API key refused": "Chave de API recusada",
+    "When staff record a payment": "Quando a equipe registra um pagamento"
 }
