@@ -276,7 +276,7 @@ The panel is Laravel 13 with Livewire 4 and Tailwind 4, tested with Pest.
 
 ```bash
 composer install
-npm install
+npm ci
 cp .env.example .env
 php artisan key:generate
 composer run dev
