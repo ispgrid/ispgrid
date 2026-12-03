@@ -14,7 +14,7 @@
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
         "tailwindcss": "^4.0.7",
-        "vite-plus": "1.3.0"
+        "vite-plus": "1.5.1"
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1",
@@ -23,6 +23,6 @@
         "lightningcss-linux-x64-gnu": "^1.29.1"
     },
     "overrides": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@1.3.0"
+        "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1"
     }
 }
