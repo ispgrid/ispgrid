@@ -110,6 +110,16 @@ describe('rule form', function () {
             ->and($rule->template)->toBe([]);
     });
 
+    it('needs the password in every wording, and no value the rule does not have', function () {
+        $form = fn () => wahaRuleForm('pppoe_password')->set('values', ['customer_name', 'pppoe_password']);
+
+        $form()->set('approved_text', 'Dear {1}, your password is {2}.')->set('otherTexts', ['Hi {1}, it changed.', ''])
+            ->call('save')->assertHasErrors('otherTexts.0')->assertHasNoErrors('approved_text');
+        $form()->set('approved_text', 'Dear {1}, it changed.')->call('save')->assertHasErrors('approved_text');
+        $form()->set('approved_text', 'Dear {1}, password {2}, see {3}.')->call('save')->assertHasErrors('approved_text');
+        $form()->set('approved_text', 'Dear {1}, password {2}.')->set('otherTexts', ['Hi {1}: {2}', ''])->call('save')->assertHasNoErrors();
+    });
+
     it('limits each other wording to 1000 characters', function () {
         wahaRuleForm()->set('approved_text', 'Dear {1}')->set('otherTexts', [str_repeat('x', 1001), ''])->call('save')->assertHasErrors('otherTexts.0');
     });

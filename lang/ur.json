@@ -2044,5 +2044,7 @@
     "WAHA refused the API key.": "WAHA نے API key قبول نہیں کی۔",
     "WAHA did not create the session.": "WAHA نے سیشن نہیں بنایا۔",
     "WAHA did not do it: HTTP :status.": "WAHA نے یہ نہیں کیا: HTTP :status۔",
-    "Receipt :number": "رسید :number"
+    "Receipt :number": "رسید :number",
+    "Use only {1} to {:count}: the rule has :count values.": "صرف {1} سے {:count} تک لکھیں: اصول میں :count ویلیوز ہیں۔",
+    "Put the password ({:number}) in this text, or the customer gets no password.": "اس متن میں پاس ورڈ ({:number}) ڈالیں، ورنہ صارف کو پاس ورڈ نہیں ملے گا۔"
 }

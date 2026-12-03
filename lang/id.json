@@ -2044,5 +2044,7 @@
     "WAHA refused the API key.": "WAHA menolak kunci API.",
     "WAHA did not create the session.": "WAHA tidak membuat sesi.",
     "WAHA did not do it: HTTP :status.": "WAHA tidak melakukannya: HTTP :status.",
-    "Receipt :number": "Kuitansi :number"
+    "Receipt :number": "Kuitansi :number",
+    "Use only {1} to {:count}: the rule has :count values.": "Gunakan hanya {1} sampai {:count}: aturan ini punya :count nilai.",
+    "Put the password ({:number}) in this text, or the customer gets no password.": "Masukkan kata sandi ({:number}) di teks ini, atau pelanggan tidak mendapat kata sandi."
 }

@@ -2044,5 +2044,7 @@
     "WAHA refused the API key.": "O WAHA recusou a chave de API.",
     "WAHA did not create the session.": "O WAHA não criou a sessão.",
     "WAHA did not do it: HTTP :status.": "O WAHA não fez isso: HTTP :status.",
-    "Receipt :number": "Recibo :number"
+    "Receipt :number": "Recibo :number",
+    "Use only {1} to {:count}: the rule has :count values.": "Use apenas {1} a {:count}: a regra tem :count valores.",
+    "Put the password ({:number}) in this text, or the customer gets no password.": "Coloque a senha ({:number}) neste texto, ou o cliente não recebe a senha."
 }

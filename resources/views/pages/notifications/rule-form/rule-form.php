@@ -445,9 +445,9 @@ new #[Title('Notification rule')] class extends Component
                 }
             }],
             'values.*' => ['required', Rule::in(array_keys($this->placeholderOptions))],
-            'approved_text' => [$this->sendsRuleText ? 'required' : 'nullable', 'string', 'max:1000'],
+            'approved_text' => [$this->sendsRuleText ? 'required' : 'nullable', 'string', 'max:1000', $this->wordingRule(...)],
             'otherTexts' => ['array', 'max:2'],
-            'otherTexts.*' => ['nullable', 'string', 'max:1000'],
+            'otherTexts.*' => ['nullable', 'string', 'max:1000', $this->wordingRule(...)],
             'attachDocument' => ['boolean'],
             'plans' => ['array'],
             'plans.*' => [Rule::exists(Plan::class, 'id')],
@@ -466,6 +466,32 @@ new #[Title('Notification rule')] class extends Component
         }
 
         return $rules;
+    }
+
+    /**
+     * A provider that sends the rule's own text sends whichever wording it picks, as written: each one needs the
+     * password's {n} when the trigger sends one, and only numbers the rule has values for.
+     */
+    private function wordingRule(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (! $this->sendsRuleText || trim((string) $value) === '') {
+            return;
+        }
+
+        preg_match_all('/\{(\d+)\}/', (string) $value, $matches);
+        $count = count($this->values);
+
+        if (array_filter($matches[1], fn (string $number): bool => (int) $number < 1 || (int) $number > $count) !== []) {
+            $fail(__('Use only {1} to {:count}: the rule has :count values.', ['count' => $count]));
+
+            return;
+        }
+
+        $index = $this->passwordValue === null ? false : array_search($this->passwordValue, $this->values, true);
+
+        if ($index !== false && ! in_array((string) ($index + 1), $matches[1], true)) {
+            $fail(__('Put the password ({:number}) in this text, or the customer gets no password.', ['number' => $index + 1]));
+        }
     }
 
     /**
