@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * The few WAHA (https://waha.devlike.pro) calls the panel makes, for one session. Every call throws
- * ConnectionException when WAHA cannot be reached; callers decide what that means.
+ * ConnectionException when WAHA cannot be reached; callers decide what that means. The sends wait longer for an
+ * answer than the rest: a timeout there leaves the panel not knowing whether the message went out.
  */
 final readonly class WahaClient
 {
@@ -40,7 +41,7 @@ final readonly class WahaClient
 
     public function sendText(string $chatId, string $text): Response
     {
-        return $this->http()->post('api/sendText', ['session' => $this->session, 'chatId' => $chatId, 'text' => $text]);
+        return $this->http()->timeout(45)->post('api/sendText', ['session' => $this->session, 'chatId' => $chatId, 'text' => $text]);
     }
 
     public function sendFile(string $chatId, Attachment $file, ?string $caption): Response
@@ -55,7 +56,7 @@ final readonly class WahaClient
             $body['caption'] = $caption;
         }
 
-        return $this->http()->timeout(60)->post('api/sendFile', $body);
+        return $this->http()->timeout(90)->post('api/sendFile', $body);
     }
 
     /**
