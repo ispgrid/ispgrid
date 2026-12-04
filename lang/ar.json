@@ -2048,5 +2048,6 @@
     "Receipt :number": "إيصال :number",
     "Use only {1} to {:count}: the rule has :count values.": "استخدم {1} إلى {:count} فقط: للقاعدة :count قيم.",
     "Put the password ({:number}) in this text, or the customer gets no password.": "ضع كلمة المرور ({:number}) في هذا النص، وإلا فلن يحصل العميل على كلمة المرور.",
-    "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "لم يردّ WAHA أثناء الإرسال، لذا ربما تكون الرسالة قد أُرسلت. تحقّق من المحادثة قبل إعادة المحاولة."
+    "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "لم يردّ WAHA أثناء الإرسال، لذا ربما تكون الرسالة قد أُرسلت. تحقّق من المحادثة قبل إعادة المحاولة.",
+    "PDF not attached: :reason": "لم يُرفق ملف PDF: :reason"
 }

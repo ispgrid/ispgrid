@@ -195,6 +195,14 @@ it('gives up a day after it was queued', function () {
         ->and($log->fresh()->error)->toBe('WhatsApp was disconnected.');
 });
 
+it('gives up with the last reason it was held for', function () {
+    $log = wahaLog(['error' => 'WhatsApp limited new chats (timelock).']);
+
+    (new SendWahaMessage($log->id))->failed(new MaxAttemptsExceededException('timed out'));
+
+    expect($log->fresh()->error)->toBe('WhatsApp limited new chats (timelock).');
+});
+
 it('gives a message retried from the log a fresh day', function () {
     Queue::fake();
     $log = wahaLog(['status' => NotificationStatus::Failed, 'error' => 'API key refused']);

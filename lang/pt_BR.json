@@ -2048,5 +2048,6 @@
     "Receipt :number": "Recibo :number",
     "Use only {1} to {:count}: the rule has :count values.": "Use apenas {1} a {:count}: a regra tem :count valores.",
     "Put the password ({:number}) in this text, or the customer gets no password.": "Coloque a senha ({:number}) neste texto, ou o cliente não recebe a senha.",
-    "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "O WAHA não respondeu durante o envio, então a mensagem pode ter sido enviada. Confira a conversa antes de tentar de novo."
+    "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "O WAHA não respondeu durante o envio, então a mensagem pode ter sido enviada. Confira a conversa antes de tentar de novo.",
+    "PDF not attached: :reason": "PDF não anexado: :reason"
 }

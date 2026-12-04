@@ -8,6 +8,7 @@ use App\Notifications\Providers\WahaWhatsApp;
 use App\Notifications\Waha\LocalInstall;
 use App\Notifications\Waha\SessionState;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -101,6 +102,48 @@ it('pauses for a capping until the cycle ends and alerts once', function () {
         ->and(WahaStatus::current()->limited_kind)->toBe('capping');
     Queue::assertPushed(SendOperatorAlert::class, fn (SendOperatorAlert $job): bool => str_contains($job->text, 'WhatsApp limited new chats'));
     Queue::assertPushed(SendOperatorAlert::class, 1);
+});
+
+it('alerts once when a send is the first to learn WhatsApp limits the number', function () {
+    WahaStatus::current()->markHeld(WahaWhatsApp::HELD_TIMELOCK, CarbonImmutable::now(), 900);
+    WahaStatus::current()->markHeld(WahaWhatsApp::HELD_TIMELOCK, CarbonImmutable::now(), 900);
+
+    Queue::assertPushed(SendOperatorAlert::class, 1);
+    Queue::assertPushed(SendOperatorAlert::class, fn (SendOperatorAlert $job): bool => str_contains($job->text, 'WhatsApp limited new chats'));
+});
+
+it('keeps one state row when two first readings save at once', function () {
+    WahaStatus::query()->delete();
+    $first = WahaStatus::current();
+    $second = WahaStatus::current();
+
+    $first->fill(['status' => 'WORKING'])->save();
+    $second->fill(['webhook_secret' => 'second-key'])->save();
+
+    expect(WahaStatus::query()->count())->toBe(1)
+        ->and(WahaStatus::current()->status)->toBe('WORKING')
+        ->and(WahaStatus::current()->webhook_secret)->toBe('second-key');
+});
+
+it('checks WAHA every minute without holding up the other scheduled jobs', function () {
+    $event = collect(app(Schedule::class)->events())->first(fn ($event): bool => str_contains((string) $event->command, 'waha:check'));
+
+    expect($event->expression)->toBe('* * * * *')
+        ->and($event->runInBackground)->toBeTrue();
+});
+
+it('ignores a stale or replayed webhook event', function () {
+    $event = fn (string $id, CarbonImmutable $at): array => ['id' => $id, 'timestamp' => $at->getTimestampMs(), 'event' => 'session.status', 'session' => 'default', 'payload' => ['status' => 'STOPPED']];
+
+    signedWebhook($event('evt_old', now()->subMinutes(11)))->assertNoContent();
+    expect(WahaStatus::current()->status)->toBe('WORKING');
+
+    signedWebhook($event('evt_new', now()))->assertNoContent();
+    expect(WahaStatus::current()->status)->toBe('STOPPED');
+
+    WahaStatus::current()->update(['status' => 'WORKING']);
+    signedWebhook($event('evt_new', now()))->assertNoContent();
+    expect(WahaStatus::current()->status)->toBe('WORKING');
 });
 
 it('never restarts, starts or logs out the session by itself', function () {

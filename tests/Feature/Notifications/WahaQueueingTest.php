@@ -1,26 +1,33 @@
 <?php
 
 use App\Actions\Billing\IssueInvoice;
+use App\Billing\Pdf\InvoicePdf;
 use App\Enums\InvoiceKind;
 use App\Enums\InvoiceStatus;
+use App\Enums\NotificationStatus;
 use App\Jobs\SendNotification;
 use App\Jobs\SendWahaMessage;
 use App\Models\Account;
 use App\Models\AppSetting;
+use App\Models\Invoice;
 use App\Models\NotificationLog;
 use App\Models\NotificationProvider;
 use App\Models\NotificationRule;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Recharge;
+use App\Models\WahaStatus;
 use App\Notifications\MessageDocuments;
 use App\Notifications\NotificationRegistry;
 use App\Notifications\Notifier;
 use App\Notifications\PaymentNotice;
 use Carbon\CarbonImmutable;
 use Database\Seeders\AppSettingSeeder;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Tests\Feature\Notifications\FakeProvider;
 
 beforeEach(function () {
@@ -127,6 +134,30 @@ describe('documents', function () {
 
         expect(MessageDocuments::for($log))->toBe([])
             ->and(MessageDocuments::missing($log))->toBeFalse();
+    });
+
+    it('sends the text alone when the PDF cannot be made, and says why', function () {
+        Sleep::fake();
+        Http::fake(['*/api/contacts/check-exists*' => Http::response(['numberExists' => true, 'chatId' => '919876543210@c.us']), '*' => Http::response(['id' => 'w-1'], 201)]);
+        WahaStatus::query()->create(['status' => 'WORKING', 'reachable' => true]);
+        app()->instance(InvoicePdf::class, new class implements InvoicePdf
+        {
+            public function render(Invoice $invoice): string
+            {
+                throw new RuntimeException('The logo file cannot be read.');
+            }
+        });
+        $rule = wahaRule(['trigger' => 'recharge_done', 'trigger_settings' => []]);
+        $invoice = app(IssueInvoice::class)->handle($this->account, billingLines('500'), false, InvoiceKind::Recharge, now());
+        $recharge = Recharge::factory()->create(['account_id' => $this->account->id, 'invoice_id' => $invoice->id]);
+        $log = NotificationLog::factory()->create(['provider' => 'waha', 'channel' => 'whatsapp', 'to' => '+919876543210', 'once_key' => fake()->uuid(),
+            'notification_rule_id' => $rule->id, 'account_id' => $this->account->id, 'recharge_id' => $recharge->id]);
+
+        app()->call([(new SendWahaMessage($log->id))->withFakeQueueInteractions(), 'handle']);
+
+        expect($log->fresh()->status)->toBe(NotificationStatus::Sent)
+            ->and($log->fresh()->error)->toBe('PDF not attached: The logo file cannot be read.');
+        Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/sendFile'));
     });
 
     it('notes a cancelled invoice as missing', function () {

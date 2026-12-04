@@ -2048,5 +2048,6 @@
     "Receipt :number": "رسید :number",
     "Use only {1} to {:count}: the rule has :count values.": "صرف {1} سے {:count} تک لکھیں: اصول میں :count ویلیوز ہیں۔",
     "Put the password ({:number}) in this text, or the customer gets no password.": "اس متن میں پاس ورڈ ({:number}) ڈالیں، ورنہ صارف کو پاس ورڈ نہیں ملے گا۔",
-    "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "بھیجتے وقت WAHA نے جواب نہیں دیا، اس لیے ممکن ہے پیغام چلا گیا ہو۔ دوبارہ بھیجنے سے پہلے چیٹ دیکھ لیں۔"
+    "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "بھیجتے وقت WAHA نے جواب نہیں دیا، اس لیے ممکن ہے پیغام چلا گیا ہو۔ دوبارہ بھیجنے سے پہلے چیٹ دیکھ لیں۔",
+    "PDF not attached: :reason": "PDF منسلک نہیں ہوئی: :reason"
 }
