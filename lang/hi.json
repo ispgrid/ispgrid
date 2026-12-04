@@ -2047,5 +2047,7 @@
     "WAHA did not do it: HTTP :status.": "WAHA ने यह नहीं किया: HTTP :status।",
     "Receipt :number": "रसीद :number",
     "Use only {1} to {:count}: the rule has :count values.": "केवल {1} से {:count} तक लिखें: नियम में :count वैल्यू हैं।",
-    "Put the password ({:number}) in this text, or the customer gets no password.": "इस टेक्स्ट में पासवर्ड ({:number}) डालें, वरना ग्राहक को पासवर्ड नहीं मिलेगा।"
+    "Put the password ({:number}) in this text, or the customer gets no password.": "इस टेक्स्ट में पासवर्ड ({:number}) डालें, वरना ग्राहक को पासवर्ड नहीं मिलेगा।",
+    "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "भेजते समय WAHA ने जवाब नहीं दिया, इसलिए हो सकता है संदेश चला गया हो। दोबारा भेजने से पहले चैट देख लें।",
+    "PDF not attached: :reason": "PDF नहीं जुड़ा: :reason"
 }

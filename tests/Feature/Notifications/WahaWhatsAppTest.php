@@ -93,6 +93,42 @@ it('holds the message when WAHA cannot be reached', function () {
         ->and($result->reason)->toBe('Cannot reach the WAHA server.');
 });
 
+it('does not send again when WAHA stops answering during the send itself', function () {
+    Http::fake(function (Request $request) {
+        if (str_ends_with($request->url(), '/api/sendText')) {
+            throw new ConnectionException('cURL error 28: Operation timed out after 45001 milliseconds with 0 bytes received');
+        }
+
+        return str_contains($request->url(), 'check-exists')
+            ? Http::response(['numberExists' => true, 'chatId' => '919876543210@c.us'])
+            : Http::response([], 201);
+    });
+
+    $result = waha()->send(wahaMessage());
+
+    expect($result->sent)->toBeFalse()
+        ->and($result->held)->toBeFalse()
+        ->and($result->retryable)->toBeFalse()
+        ->and($result->reason)->toBe('WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.');
+});
+
+it('holds the message when WAHA refuses the connection for the send', function () {
+    Http::fake(function (Request $request) {
+        if (str_ends_with($request->url(), '/api/sendText')) {
+            throw new ConnectionException('cURL error 7: Failed to connect to waha.example.test port 3000: Connection refused');
+        }
+
+        return str_contains($request->url(), 'check-exists')
+            ? Http::response(['numberExists' => true, 'chatId' => '919876543210@c.us'])
+            : Http::response([], 201);
+    });
+
+    $result = waha()->send(wahaMessage());
+
+    expect($result->held)->toBeTrue()
+        ->and($result->heldKind)->toBe(WahaWhatsApp::HELD_UNREACHABLE);
+});
+
 it('holds the message on a WAHA server error', function () {
     Http::fake(['*' => Http::response('Bad gateway', 502)]);
 

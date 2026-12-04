@@ -102,13 +102,23 @@ class SendWahaMessage implements ShouldQueue
 
         if ($wait > 0) {
             Sleep::for($wait)->seconds();
+
+            // A worker restart cuts the sleep short, and a Send test may have gone out meanwhile: read the gap again.
+            $left = Pacer::secondsToWait(WahaStatus::current(), CarbonImmutable::now());
+
+            if ($left > 0) {
+                $this->release($left);
+
+                return;
+            }
         }
 
         $this->send($log, $provider, $registry);
     }
 
     /**
-     * Held, or the job died outside the send. A day after it was queued it is no longer worth sending.
+     * Held, or the job died outside the send. A day after it was queued it is no longer worth sending: it fails with the
+     * last reason it waited for, or what the state says when it never reached WAHA.
      */
     public function failed(Throwable $exception): void
     {
@@ -119,7 +129,7 @@ class SendWahaMessage implements ShouldQueue
         }
 
         if ($exception instanceof MaxAttemptsExceededException) {
-            $error = WahaStatus::current()->reachable ? __('WhatsApp was disconnected.') : __('The WAHA server could not be reached for a day.');
+            $error = $log->error ?? (WahaStatus::current()->reachable ? __('WhatsApp was disconnected.') : __('The WAHA server could not be reached for a day.'));
         } else {
             try {
                 $secrets = self::secretsOf($log, app(NotificationRegistry::class));
@@ -137,9 +147,10 @@ class SendWahaMessage implements ShouldQueue
     {
         try {
             $files = MessageDocuments::for($log);
-            $missing = MessageDocuments::missing($log);
-        } catch (Throwable) {
-            [$files, $missing] = [[], true];
+            $note = MessageDocuments::missing($log) ? __('PDF not attached: the document was removed.') : null;
+        } catch (Throwable $exception) {
+            $files = [];
+            $note = __('PDF not attached: :reason', ['reason' => mb_substr(Redactor::scrub($exception->getMessage(), self::secretsOf($log, $registry)), 0, 400)]);
         }
 
         try {
@@ -166,7 +177,7 @@ class SendWahaMessage implements ShouldQueue
                 'status' => NotificationStatus::Sent,
                 'provider_message_id' => mb_substr($result->providerMessageId, 0, 100),
                 'sent_at' => $now,
-                'error' => $missing ? __('PDF not attached: the document was removed.') : null,
+                'error' => $note,
             ]);
 
             return;

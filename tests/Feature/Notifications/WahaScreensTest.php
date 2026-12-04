@@ -98,6 +98,14 @@ describe('rule form', function () {
             ->set('values', ['customer_name']);
     }
 
+    it('previews every wording', function () {
+        Account::factory()->create(['fullname' => 'Asha Rao', 'expiry' => '2026-08-22 23:33:00']);
+
+        wahaRuleForm()->set('approved_text', 'Dear {1}, done.')->set('otherTexts', ['Hi {1}, all set.', ''])
+            ->assertSee('Dear Asha Rao, done.')
+            ->assertSee('Hi Asha Rao, all set.');
+    });
+
     it('needs the message text for WAHA, and keeps the other wordings and attach switch', function () {
         wahaRuleForm()->call('save')->assertHasErrors('approved_text');
 

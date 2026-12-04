@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
  * The one WhatsApp session's state, as WAHA last told the panel (webhook or the minute check), and when the panel
@@ -48,7 +49,26 @@ class WahaStatus extends Model
 
     public static function current(): self
     {
-        return self::query()->orderBy('id')->first() ?? new self;
+        return self::query()->orderBy('id')->first() ?? (new self)->forceFill(['id' => 1]);
+    }
+
+    /**
+     * The first reading can come from two places at once (the webhook, the minute check, a send): the second insert
+     * of row 1 then writes onto the row the first made, so there is never a second row.
+     */
+    public function save(array $options = []): bool
+    {
+        try {
+            return parent::save($options);
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($this->exists) {
+                throw $exception;
+            }
+
+            $this->exists = true;
+
+            return parent::save($options);
+        }
     }
 
     public function isConnected(): bool
@@ -117,10 +137,12 @@ class WahaStatus extends Model
 
     /**
      * What a held send says about the session, until the next webhook or minute check reads the real state:
-     * unreachable, disconnected (status unknown), or limited until the wait WAHA's error implies.
+     * unreachable, disconnected (status unknown), or limited until the wait WAHA's error implies. A send can be the
+     * first to learn of a limit, so it alerts the operator like the minute check does.
      */
     public function markHeld(string $kind, CarbonImmutable $now, int $retryAfterSeconds): void
     {
+        $wasLimited = $this->isLimited($now);
         $changes = match ($kind) {
             WahaWhatsApp::HELD_UNREACHABLE => ['reachable' => false, 'down_since' => $this->down_since ?? $now],
             WahaWhatsApp::HELD_DISCONNECTED => ['status' => null, 'down_since' => $this->down_since ?? $now],
@@ -133,5 +155,9 @@ class WahaStatus extends Model
         };
 
         $this->fill($changes)->save();
+
+        if (! $wasLimited && $this->isLimited($now)) {
+            SessionState::alertLimited($this);
+        }
     }
 }

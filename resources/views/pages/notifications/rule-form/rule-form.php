@@ -346,16 +346,46 @@ new #[Title('Notification rule')] class extends Component
     #[Computed]
     public function preview(): string
     {
-        $values = app(Placeholders::class)->values(
+        $values = $this->sampleValues();
+
+        return Placeholders::preview($this->approved_text, $values)
+            ?? collect($values)->map(fn (string $value, int $index): string => '{'.($index + 1).'} '.$value)->implode("\n");
+    }
+
+    /**
+     * The other wordings filled in the same way, so a mistake in one shows before a customer gets it.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function otherPreviews(): array
+    {
+        if (! $this->sendsRuleText) {
+            return [];
+        }
+
+        $values = $this->sampleValues();
+
+        return array_values(array_map(
+            fn (string $text): string => (string) Placeholders::preview($text, $values),
+            array_filter(array_map('trim', $this->otherTexts), fn (string $text): bool => $text !== ''),
+        ));
+    }
+
+    /**
+     * The chosen values for the first customer with a plan and an expiry.
+     *
+     * @return list<string>
+     */
+    private function sampleValues(): array
+    {
+        return app(Placeholders::class)->values(
             array_values(array_filter($this->values, fn (string $key): bool => array_key_exists($key, Placeholders::labels()))),
             Notifier::sample(),
             null,
             CarbonImmutable::now(),
             maxLength: Placeholders::maxLengthFor($this->registry()->providerClass($this->provider)),
         )['values'];
-
-        return Placeholders::preview($this->approved_text, $values)
-            ?? collect($values)->map(fn (string $value, int $index): string => '{'.($index + 1).'} '.$value)->implode("\n");
     }
 
     public function save(): void

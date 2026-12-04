@@ -80,12 +80,20 @@ final class SessionState
         $state->fill($changes)->save();
 
         if (! $wasLimited && $state->isLimited($now)) {
-            OperatorAlerts::send(OperatorAlerts::WHATSAPP_LIMITED, __('WhatsApp limited new chats until :time. Reminders wait; do not restart or log out the session.', [
-                'time' => $state->limited_until?->format('d M H:i'),
-            ]));
+            self::alertLimited($state);
         }
 
         self::alert($state, $now);
+    }
+
+    /**
+     * Tells the operator WhatsApp has started limiting new chats on the number.
+     */
+    public static function alertLimited(WahaStatus $state): void
+    {
+        OperatorAlerts::send(OperatorAlerts::WHATSAPP_LIMITED, __('WhatsApp limited new chats until :time. Reminders wait; do not restart or log out the session.', [
+            'time' => $state->limited_until?->format('d M H:i'),
+        ]));
     }
 
     /**

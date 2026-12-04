@@ -101,7 +101,11 @@ final class WahaWhatsApp implements Provider, SendsFiles, SendsRuleText
             $client->startTyping($chatId);
             Sleep::for(min(8, max(2, intdiv(mb_strlen($text), 40))))->seconds();
             $client->stopTyping($chatId);
+        } catch (ConnectionException) {
+            return self::unreachable();
+        }
 
+        try {
             if ($message->attachments === []) {
                 $response = $client->sendText($chatId, $text);
 
@@ -121,8 +125,12 @@ final class WahaWhatsApp implements Provider, SendsFiles, SendsRuleText
             }
 
             return $result;
-        } catch (ConnectionException) {
-            return self::unreachable();
+        } catch (ConnectionException $exception) {
+            // Refused or no such host: WAHA never got the message. Anything else (a timeout) may come after WAHA sent
+            // it, and sending again would reach the customer twice.
+            return preg_match('/^cURL error (6|7):/', $exception->getMessage()) === 1
+                ? self::unreachable()
+                : SendResult::failed(__('WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.'));
         }
     }
 

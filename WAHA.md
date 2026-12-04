@@ -131,6 +131,8 @@ as you write it, with the values filled in; there is no template approval as wit
 - **While the number is disconnected, or WAHA cannot be reached,** messages wait and go out once it is back. A red bar
   shows on every page after two minutes down. A message still unsent a day after it was queued fails, and you can
   retry it from **Notifications, Message log**.
+- **If WAHA stops answering in the middle of a send,** the panel does not send it again, because it may already
+  have reached the customer. The Message log marks it failed and says to check the chat before you retry it.
 - **When WhatsApp limits new chats** on the number, reminders wait until the limit lifts.
 - With Telegram alerts set up (**Notifications, Operator alerts**), you are told when WhatsApp has been disconnected
   for two minutes, when it is back, and when WhatsApp limits the number.

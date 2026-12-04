@@ -87,7 +87,7 @@
                     @if ($this->sendsRuleText)
                         <x-ui.textarea wire:model.live.debounce.500ms="approved_text" :label="__('Message text')" rows="4" maxlength="1000" required :description="__('This is the text the customer gets. {1}, {2} are the values below.')" />
                         @foreach ($otherTexts as $index => $text)
-                            <x-ui.textarea wire:model="otherTexts.{{ $index }}" :label="__('Other wording')" rows="3" maxlength="1000" :description="$index === 0 ? __('Optional. Each message uses one of the texts at random, so they do not all read the same.') : null" wire:key="other-text-{{ $index }}" />
+                            <x-ui.textarea wire:model.live.debounce.500ms="otherTexts.{{ $index }}" :label="__('Other wording')" rows="3" maxlength="1000" :description="$index === 0 ? __('Optional. Each message uses one of the texts at random, so they do not all read the same.') : null" wire:key="other-text-{{ $index }}" />
                         @endforeach
                     @else
                         <x-ui.textarea wire:model.live.debounce.500ms="approved_text" :label="__('Approved text (optional)')" rows="4" :description="__('Paste the approved template text with {1}, {2} where the values go. Only for this preview and the log; the provider sends its own approved text.')" />
@@ -96,6 +96,9 @@
                         <x-ui.checkbox wire:model="attachDocument" id="attach-document" :label="$this->attachLabel" :description="__('Rendered when the message is sent and never stored. A Send test attaches a sample.')" />
                     @endif
                     <pre class="rounded-md bg-zinc-100 p-3 text-sm whitespace-pre-wrap dark:bg-zinc-800">{{ $this->preview }}</pre>
+                    @foreach ($this->otherPreviews as $otherPreview)
+                        <pre class="rounded-md bg-zinc-100 p-3 text-sm whitespace-pre-wrap dark:bg-zinc-800" wire:key="other-preview-{{ $loop->index }}">{{ $otherPreview }}</pre>
+                    @endforeach
 
                     @if ($ruleId !== null)
                         <div class="grid grid-cols-1 gap-1.5">
