@@ -102,6 +102,15 @@ class SendWahaMessage implements ShouldQueue
 
         if ($wait > 0) {
             Sleep::for($wait)->seconds();
+
+            // A worker restart cuts the sleep short, and a Send test may have gone out meanwhile: read the gap again.
+            $left = Pacer::secondsToWait(WahaStatus::current(), CarbonImmutable::now());
+
+            if ($left > 0) {
+                $this->release($left);
+
+                return;
+            }
         }
 
         $this->send($log, $provider, $registry);

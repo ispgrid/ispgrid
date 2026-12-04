@@ -58,6 +58,7 @@ function runWaha(NotificationLog $log): SendWahaMessage
 
 it('waits out the rest of the gap, then sends and picks the next gap', function () {
     wahaWorks();
+    Sleep::syncWithCarbon();
     WahaStatus::current()->update(['last_sent_at' => now()->subSeconds(10), 'next_gap_seconds' => 40]);
 
     runWaha($log = wahaLog())->assertNotReleased();
@@ -67,6 +68,29 @@ it('waits out the rest of the gap, then sends and picks the next gap', function 
         ->and(WahaStatus::current()->last_sent_at->equalTo(now()))->toBeTrue()
         ->and(WahaStatus::current()->next_gap_seconds)->toBeGreaterThanOrEqual(30)->toBeLessThanOrEqual(120);
     Sleep::assertSlept(fn (CarbonInterval $duration): bool => (int) $duration->totalSeconds === 30);
+});
+
+it('checks the gap again when its wait was cut short, and waits out the rest', function () {
+    wahaWorks();
+    WahaStatus::current()->update(['last_sent_at' => now()->subSeconds(10), 'next_gap_seconds' => 40]);
+
+    // The faked sleep moves no time, like a worker restart cutting the sleep short.
+    runWaha($log = wahaLog())->assertReleased(30);
+
+    expect($log->fresh()->status)->toBe(NotificationStatus::Queued);
+    Http::assertNothingSent();
+});
+
+it('waits a fresh gap when a Send test went out during the wait', function () {
+    wahaWorks();
+    Sleep::syncWithCarbon();
+    Sleep::whenFakingSleep(fn () => Pacer::recordSend(CarbonImmutable::now()));
+    WahaStatus::current()->update(['last_sent_at' => now()->subSeconds(10), 'next_gap_seconds' => 40]);
+
+    runWaha($log = wahaLog())->assertReleased(WahaStatus::current()->next_gap_seconds);
+
+    expect($log->fresh()->status)->toBe(NotificationStatus::Queued);
+    Http::assertNothingSent();
 });
 
 it('lets a message wait through a WAHA restart without using its tries', function () {
