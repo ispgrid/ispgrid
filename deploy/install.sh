@@ -1051,12 +1051,15 @@ parse_args() {
     echo "--delete-data goes with --remove-addon=PACKAGE" >&2
     return 1
   fi
-  for spec in "${OPT_ADDONS[@]}" "${OPT_REMOVE_ADDONS[@]}"; do
-    if addon_is_zip "$spec" && [[ " ${OPT_REMOVE_ADDONS[*]} " != *" $spec "* ]]; then
+  for spec in "${OPT_ADDONS[@]}"; do
+    if addon_is_zip "$spec"; then
       [[ -n "${OPT_ALLOW_UNLISTED:-}" ]] || { echo "--addon=FILE.zip installs code that was not reviewed: add --allow-unlisted" >&2; return 1; }
-      continue
+    else
+      addon_valid "$spec" || { echo "--addon needs vendor/package, vendor/package@version or FILE.zip, e.g. ispgrid/ipdr (got $spec)" >&2; return 1; }
     fi
-    addon_valid "$spec" || { echo "--addon and --remove-addon need vendor/package or vendor/package@version, e.g. ispgrid/ipdr (got $spec)" >&2; return 1; }
+  done
+  for spec in "${OPT_REMOVE_ADDONS[@]}"; do
+    addon_valid "$spec" || { echo "--remove-addon needs vendor/package, e.g. ispgrid/ipdr (got $spec)" >&2; return 1; }
   done
 }
 
