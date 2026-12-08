@@ -5,6 +5,7 @@ use App\Models\AppSetting;
 use App\Models\Nas;
 use App\Models\Radpostauth;
 use App\Models\User;
+use App\Support\Addons\DashboardCards;
 use App\Support\Dashboard\MoneyFigures;
 use App\Support\Dashboard\NeedsAttention;
 use App\Support\Dashboard\TodayFigures;
@@ -63,6 +64,13 @@ new #[Title('Dashboard')] class extends Component
 
         foreach ($this->moneyFigures as $card) {
             $groups[$card['group']][] = [...$card, 'compact' => true];
+        }
+
+        /** @var User $user */
+        $user = auth()->user();
+
+        foreach (app(DashboardCards::class)->for($user) as $group => $cards) {
+            array_push($groups[$group], ...$cards);
         }
 
         return $groups;
