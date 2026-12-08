@@ -87,9 +87,8 @@
                     @endif
                 </x-ui.td>
                 <x-ui.td>{{ $row['router'] ?? __('Any NAS') }}</x-ui.td>
-                @foreach ($this->addonColumns as $column)
-                    @php($cell = $column['cells'][$row['id']] ?? null)
-                    <x-ui.td wire:key="cell-{{ $row['id'] }}-{{ $column['key'] }}">
+                @foreach ($row['addon'] as $cell)
+                    <x-ui.td wire:key="cell-{{ $row['id'] }}-{{ $loop->index }}">
                         @if ($cell !== null && $cell['color'] !== null)
                             <x-ui.badge :color="$cell['color']">{{ $cell['text'] }}</x-ui.badge>
                         @elseif ($cell !== null)

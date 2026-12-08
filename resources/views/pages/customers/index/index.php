@@ -357,6 +357,7 @@ new #[Title('Customers')] class extends Component
             'expired' => $account->expiry?->isPast() ?? false,
             'router' => $account->nas === null ? null : ($account->nas->shortname ?? $account->nas->nasname),
             'trashed' => $account->trashed(),
+            'addon' => array_map(fn (array $column): ?array => $column['cells'][$account->id] ?? null, $this->addonColumns),
         ])->all();
     }
 };
