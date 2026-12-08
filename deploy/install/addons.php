@@ -242,8 +242,7 @@ function resolve(array $addons, ?array $registry, string $series, bool $allowUnl
                 stop(1, "error addons.json has an entry that is not valid: $name");
             }
             $addons[$name] = ['constraint' => $version, 'unlisted' => true, 'zip' => true];
-            fwrite(STDERR, "warn $name $version came from a zip file and its code was not reviewed. To update it: sudo ispgrid addon add FILE.zip --allow-unlisted
-");
+            fwrite(STDERR, "warn $name $version came from a zip file and its code was not reviewed. To update it: sudo ispgrid addon add FILE.zip --allow-unlisted\n");
 
             continue;
         }
@@ -352,8 +351,7 @@ switch ($command) {
             stop(1, "error PHP's zip extension is missing: sudo apt install php-zip");
         }
         [$name, $version] = zipInfo($args[0] ?? '', $args[1] ?? '');
-        echo $name, ' ', $version, "
-";
+        echo $name, ' ', $version, "\n";
         break;
     default:
         stop(2, 'Usage: php addons.php validate|pick|yanked|info|available|resolve|reference|zip ...');
