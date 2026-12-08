@@ -709,6 +709,14 @@ check "no terminal, no questions" "$(yes_no can_ask)" no
 piped=$(bash -s -- --help < "$here/../../install.sh" 2>&1 | head -n 1)
 check "piped into bash runs" "$piped" "Usage: sudo bash install.sh [options]"
 
+#  Step 5: zips are resolved, kept and pruned, and Composer installs them from the kept copy; the backup keeps them
+app="$here/../../install/05-app.sh"
+check "step 5 resolves the zip specs" "$(grep -c 'addons_php resolve .*ADDON_SPECS' "$app")" 1
+check "step 5 keeps each zip" "$(grep -c 'addon_zip_keep "\$file" "\$name" "\$version"' "$app")" 1
+check "step 5 prunes old zips" "$(grep -c '^addon_zips_prune "\$addons_file"$' "$app")" 1
+check "step 5 installs a zip from the kept copy" "$(grep -cF '\"type\": \"artifact\", \"url\": \"$zip_dir\"' "$app")" 1
+check "backup keeps the zips" "$(grep -c 'etc/ispgrid/addon-zips' "$here/../../backup/ispgrid-backup")" 1
+
 #  Services: the WhatsApp sender is installed, enabled and restarted with the queue worker, and runs one worker on its queues
 services="$here/../../install/08-services.sh"
 check "whatsapp unit installed" "$(grep -c 'systemd/ispgrid-whatsapp.service" /etc/systemd/system/ispgrid-whatsapp.service' "$services")" 1

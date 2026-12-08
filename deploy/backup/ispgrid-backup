@@ -2,7 +2,7 @@
 #
 #  ISPGrid backup: the radius database, the add-on databases (ispgrid_*, e.g. the session records archive), the add-on
 #  files (each directory under /opt/ispgrid/storage/app/private/addons), the invoice logos
-#  (/opt/ispgrid/storage/app/private/billing), and the config that belongs to them (FreeRADIUS, the panel's .env with its APP_KEY, the add-on list, the WireGuard keys, the
+#  (/opt/ispgrid/storage/app/private/billing), and the config that belongs to them (FreeRADIUS, the panel's .env with its APP_KEY, the add-on list and add-on zip files, the WireGuard keys, the
 #  L2TP/IPsec key and logins), in /var/backups/ispgrid, kept 14 days. Prints the radius dump's path last.
 #  Copy /var/backups/ispgrid to another machine: a backup on the same disk does not survive the disk.
 #
@@ -59,6 +59,7 @@ paths=(etc/freeradius)
 [[ -f /opt/ispgrid/.env ]] && paths+=(opt/ispgrid/.env)
 [[ -f /opt/ispgrid/addons.json ]] && paths+=(opt/ispgrid/addons.json)
 [[ -f /etc/ispgrid/addon-data.json ]] && paths+=(etc/ispgrid/addon-data.json)
+[[ -d /etc/ispgrid/addon-zips ]] && paths+=(etc/ispgrid/addon-zips)
 [[ -d /etc/wireguard ]] && paths+=(etc/wireguard)
 [[ -f /etc/swanctl/conf.d/ispgrid-l2tp-secret.conf ]] && paths+=(etc/swanctl/conf.d/ispgrid-l2tp-secret.conf etc/ppp/chap-secrets)
 tar -czf "$dir/config-$stamp.tgz" -C / "${paths[@]}"
