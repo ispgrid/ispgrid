@@ -11,7 +11,9 @@ use App\Models\ConnectionType;
 use App\Models\Nas;
 use App\Models\Plan;
 use App\Models\Radacct;
+use App\Models\User;
 use App\Support\AccountNumbers;
+use App\Support\Addons\CustomerColumns;
 use App\Support\Hotspot;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -307,6 +309,29 @@ new #[Title('Customers')] class extends Component
     public function showsAccountNumbers(): bool
     {
         return AccountNumbers::enabled();
+    }
+
+    /**
+     * The add-on columns, after NAS, with their cells for this page's customers.
+     *
+     * @return list<array{key: string, label: string, cells: array<int, array{text: string, color: ?string}>}>
+     */
+    #[Computed]
+    public function addonColumns(): array
+    {
+        /** @var User $user */
+        $user = auth()->user();
+
+        return app(CustomerColumns::class)->table($user, collect($this->accounts->items()));
+    }
+
+    /**
+     * How many columns the table has, for the row that says nothing matched.
+     */
+    #[Computed]
+    public function columnCount(): int
+    {
+        return 6 + ($this->showsAccountNumbers ? 1 : 0) + count($this->addonColumns);
     }
 
     #[Computed]

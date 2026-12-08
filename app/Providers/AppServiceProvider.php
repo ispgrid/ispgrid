@@ -46,6 +46,7 @@ use App\Payments\Razorpay\RazorpayGateway;
 use App\Payments\Stripe\StripeGateway;
 use App\Support\Addons\AddonSettings;
 use App\Support\Addons\CustomerCards;
+use App\Support\Addons\CustomerColumns;
 use App\Support\Addons\CustomerFormTabs;
 use App\Support\Addons\CustomerTabs;
 use App\Support\Addons\DashboardCards;
@@ -89,6 +90,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CustomerTabs::class);
         $this->app->singleton(SelfcareSections::class);
         $this->app->singleton(DashboardCards::class);
+        $this->app->singleton(CustomerColumns::class);
         $this->app->singleton(TaxSetups::class, fn (): TaxSetups => new TaxSetups([new NoTax, new SingleTax, new IndiaGst]));
         $this->app->bind(BillingSettings::class, fn (): BillingSettings => BillingSettings::current());
         $this->app->bind(InvoicePdf::class, DompdfInvoicePdf::class);
