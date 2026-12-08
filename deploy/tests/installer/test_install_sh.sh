@@ -549,6 +549,57 @@ check "resolve no version for series" "$(addons_php resolve "$tmp/addons-docs.js
   "error ispgrid/documents has no version for ISPGrid 0.2 yet: wait for one, or remove it with sudo ispgrid addon remove ispgrid/documents"
 check "resolve with no add-ons" "$(json_norm "$(addons_php resolve "$tmp/none.json" "$reg" 0.1 0)")" '{}'
 check "resolve refuses a hostile name" "$(exit_code addons_php resolve "$tmp/addons-empty.json" "$reg" 0.1 1 'acme/x;id')" 1
+
+#  An add-on from a zip file: addons.php zip checks it, resolve records it as zip:NAME@VERSION
+#  make_zip <file> <composer.json, or - for none>: a zip with that composer.json at its top level
+make_zip() {
+  php -r '$z = new ZipArchive(); $z->open($argv[1], ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    if ($argv[2] !== "-") { $z->addFromString("composer.json", $argv[2]); }
+    $z->addFromString("src/Box.php", "<?php\n"); $z->close();' "$1" "$2"
+}
+make_zip "$tmp/box.zip" '{"name": "acme/box", "version": "v0.1.0", "extra": {"ispgrid": {"core": ["0.1", "0.2"]}}}'
+check "zip: name and version" "$(addons_php zip "$tmp/box.zip" 0.1)" "acme/box 0.1.0"
+make_zip "$tmp/box2.zip" '{"name": "acme/box", "version": "0.2.0", "extra": {"ispgrid": {"core": ["0.1"]}}}'
+check "zip: version without v" "$(addons_php zip "$tmp/box2.zip" 0.1)" "acme/box 0.2.0"
+printf 'not a zip\n' > "$tmp/text.zip"
+check "zip: not a zip" "$(addons_php zip "$tmp/text.zip" 0.1 2>&1 >/dev/null; echo "rc=$?")" \
+  "error text.zip is not a zip file that can be read
+rc=1"
+make_zip "$tmp/bare.zip" -
+check "zip: no composer.json" "$(addons_php zip "$tmp/bare.zip" 0.1 2>&1)" "error bare.zip has no valid composer.json at its top level"
+make_zip "$tmp/bad.zip" '{"name": "acme/box",'
+check "zip: composer.json not valid" "$(addons_php zip "$tmp/bad.zip" 0.1 2>&1)" "error bad.zip has no valid composer.json at its top level"
+make_zip "$tmp/noname.zip" '{"name": "Acme Box", "version": "0.1.0", "extra": {"ispgrid": {"core": ["0.1"]}}}'
+check "zip: name not valid" "$(addons_php zip "$tmp/noname.zip" 0.1 2>&1)" "error noname.zip: its composer.json has no valid name (vendor/package)"
+make_zip "$tmp/nover.zip" '{"name": "acme/box", "extra": {"ispgrid": {"core": ["0.1"]}}}'
+check "zip: no version" "$(addons_php zip "$tmp/nover.zip" 0.1 2>&1)" \
+  "error nover.zip: its composer.json has no release version (such as \"version\": \"0.1.0\"), which Composer needs in a zip"
+make_zip "$tmp/branch.zip" '{"name": "acme/box", "version": "dev-main", "extra": {"ispgrid": {"core": ["0.1"]}}}'
+check "zip: a branch is no release" "$(exit_code addons_php zip "$tmp/branch.zip" 0.1)" 1
+make_zip "$tmp/nocore.zip" '{"name": "acme/box", "version": "0.1.0"}'
+check "zip: no core list" "$(addons_php zip "$tmp/nocore.zip" 0.1 2>&1)" \
+  "error nocore.zip: its composer.json has no extra.ispgrid.core (the ISPGrid versions it supports)"
+check "zip: another series" "$(addons_php zip "$tmp/box2.zip" 0.3 2>&1)" "error acme/box 0.2.0 supports ISPGrid 0.1, this is 0.3"
+check "zip: a branch install takes any series" "$(addons_php zip "$tmp/box2.zip" '')" "acme/box 0.2.0"
+check "zip: missing file" "$(exit_code addons_php zip "$tmp/none.zip" 0.1)" 1
+check "resolve adds a zip" "$(json_norm "$(addons_php resolve "$tmp/addons-empty.json" "$reg" 0.1 1 zip:acme/box@0.1.0 2>/dev/null)")" \
+  '{"acme/box":{"constraint":"0.1.0","unlisted":true,"zip":true}}'
+check "resolve needs the flag for a zip" "$(addons_php resolve "$tmp/addons-empty.json" "$reg" 0.1 0 zip:acme/box@0.1.0 2>&1 >/dev/null)" \
+  "error A zip file installs code that was not reviewed. To install it anyway: --allow-unlisted"
+check "resolve adds a zip without the list" "$(json_norm "$(addons_php resolve "$tmp/addons-empty.json" - 0.1 1 zip:acme/box@0.1.0 2>/dev/null)")" \
+  '{"acme/box":{"constraint":"0.1.0","unlisted":true,"zip":true}}'
+check "resolve refuses a zip spec that is not valid" "$(exit_code addons_php resolve "$tmp/addons-empty.json" "$reg" 0.1 1 'zip:acme/box@dev-main')" 1
+printf '{"acme/box": {"constraint": "0.1.0", "unlisted": true, "zip": true}}\n' > "$tmp/addons-zip.json"
+check "resolve keeps a zip add-on" "$(json_norm "$(addons_php resolve "$tmp/addons-zip.json" "$reg" 0.1 0 2>/dev/null)")" \
+  '{"acme/box":{"constraint":"0.1.0","unlisted":true,"zip":true}}'
+check "resolve keeps a zip add-on without the list" "$(json_norm "$(addons_php resolve "$tmp/addons-zip.json" - 0.1 0 2>/dev/null)")" \
+  '{"acme/box":{"constraint":"0.1.0","unlisted":true,"zip":true}}'
+check "zip add-on: how to update it" "$(addons_php resolve "$tmp/addons-zip.json" "$reg" 0.1 0 2>&1 >/dev/null)" \
+  "warn acme/box 0.1.0 came from a zip file and its code was not reviewed. To update it: sudo ispgrid addon add FILE.zip --allow-unlisted"
+check "resolve moves a zip add-on to a newer zip" "$(json_norm "$(addons_php resolve "$tmp/addons-zip.json" "$reg" 0.1 1 zip:acme/box@0.2.0 2>/dev/null)")" \
+  '{"acme/box":{"constraint":"0.2.0","unlisted":true,"zip":true}}'
+check "a zip add-on is not updated by name" "$(addons_php resolve "$tmp/addons-zip.json" "$reg" 0.1 1 acme/box 2>&1 >/dev/null)" \
+  "error acme/box was installed from a zip file. To change it: sudo ispgrid addon add FILE.zip --allow-unlisted (with the new zip)"
 #  tag_commit: the commit a tag points to, also for an annotated tag
 repo="$tmp/tagrepo"
 git init -q "$repo" && git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
@@ -580,6 +631,42 @@ check "an unlisted add-on is refused before anything changes" "$( (ISPGRID_HOME=
 check "an unlisted add-on with the flag passes" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf OPT_ADDONS=(acme/new) OPT_ALLOW_UNLISTED=1; addons_ready_for addon-command) >/dev/null 3>&1 2>&1; echo "rc=$?")" "rc=0"
 check "an add-on being removed does not block" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf OPT_REMOVE_ADDONS=(ispgrid/documents); addons_ready_for v0.2.0) >/dev/null 3>&1 2>&1; echo "rc=$?")" "rc=0"
 check "add-ons not ready for 0.2" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf; addons_ready_for v0.2.0) 3>&1 2>&1 | grep -c 'ispgrid/documents has no version for ISPGrid 0.2')" 1
+check "a zip that is not valid is refused before anything changes" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf OPT_ADDONS=("$tmp/text.zip") OPT_ALLOW_UNLISTED=1; addons_ready_for addon-command) 3>&1 2>&1 | grep -c 'text.zip is not a zip file that can be read')" 1
+check "a zip for another series is refused before anything changes" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf OPT_ADDONS=("$tmp/box2.zip") OPT_ALLOW_UNLISTED=1; addons_ready_for v0.3.0) 3>&1 2>&1 | grep -c 'supports ISPGrid 0.1, this is 0.3')" 1
+check "a zip is checked also when the list can't be read" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$tmp/no-repo ISPGRID_CONF=$tmp/none.conf OPT_ADDONS=("$tmp/text.zip") OPT_ALLOW_UNLISTED=1; addons_ready_for addon-command) 3>&1 2>&1 | grep -c 'is not a zip file')" 1
+check "a valid zip passes" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf OPT_ADDONS=("$tmp/box.zip") OPT_ALLOW_UNLISTED=1; addons_ready_for addon-command) >/dev/null 3>&1 2>&1; echo "rc=$?")" "rc=0"
+
+#  --addon=FILE.zip: the path made absolute, only with --allow-unlisted, never for --remove-addon
+(cd "$tmp" && parse_args --addon=box.zip --allow-unlisted && printf '%s\n' "${OPT_ADDONS[@]}") > "$tmp/parsed"
+check "a zip path is made absolute" "$(cat "$tmp/parsed")" "$tmp/box.zip"
+check "a zip path stays absolute" "$(parse_args --addon=/srv/box.zip --allow-unlisted && printf '%s\n' "${OPT_ADDONS[@]}")" /srv/box.zip
+check "a zip needs --allow-unlisted" "$(parse_args --addon=/srv/box.zip 2>&1; echo "rc=$?")" \
+  "--addon=FILE.zip installs code that was not reviewed: add --allow-unlisted
+rc=1"
+check "remove takes a name, not a zip" "$(exit_code parse_args --remove-addon=/srv/box.zip)" 1
+unset OPT_ALLOW_UNLISTED
+#  addon_specs: a zip becomes zip:NAME@VERSION for addons.php resolve, the others pass as they are
+addon_specs 0.1 ispgrid/ipdr "$tmp/box.zip"
+check "specs" "${ADDON_SPECS[*]}" "ispgrid/ipdr zip:acme/box@0.1.0"
+check "zips to keep" "${ADDON_ZIPS[*]}" "acme/box 0.1.0 $tmp/box.zip"
+check "a bad zip stops the run" "$( (addon_specs 0.1 "$tmp/nover.zip") 3>&1 2>&1 | grep -c 'nover.zip: its composer.json has no release version')" 1
+check "a missing zip stops the run" "$( (addon_specs 0.1 "$tmp/gone.zip") 3>&1 2>&1 | grep -c "No such file: $tmp/gone.zip")" 1
+#  addon_zip_keep: the newest zip of each add-on, under /etc/ispgrid/addon-zips/VENDOR/PACKAGE
+zips_conf=$tmp/etc/install.conf
+check "zips directory" "$(ISPGRID_CONF=$zips_conf addon_zips_dir)" "$tmp/etc/addon-zips"
+(ISPGRID_CONF=$zips_conf; addon_zip_keep "$tmp/box.zip" acme/box 0.1.0)
+check "zip kept" "$(ls "$tmp/etc/addon-zips/acme/box")" acme-box-0.1.0.zip
+(ISPGRID_CONF=$zips_conf; addon_zip_keep "$tmp/box2.zip" acme/box 0.2.0)
+check "only the newest zip kept" "$(ls "$tmp/etc/addon-zips/acme/box")" acme-box-0.2.0.zip
+(ISPGRID_CONF=$zips_conf; addon_zip_keep "$tmp/etc/addon-zips/acme/box/acme-box-0.2.0.zip" acme/box 0.2.0)
+check "the kept zip given again stays" "$(ls "$tmp/etc/addon-zips/acme/box")" acme-box-0.2.0.zip
+#  addon_zips_prune: the zips of add-ons that are no longer installed from a zip go
+mkdir -p "$tmp/etc/addon-zips/acme/old" && touch "$tmp/etc/addon-zips/acme/old/acme-old-1.0.0.zip"
+(ISPGRID_CONF=$zips_conf; addon_zips_prune "$tmp/addons-zip.json")
+check "zip of a removed add-on deleted" "$(ls "$tmp/etc/addon-zips/acme")" box
+(ISPGRID_CONF=$zips_conf; addon_zips_prune "$tmp/addons-empty.json")
+check "no zip add-ons left" "$(ls "$tmp/etc/addon-zips")" ""
+check "pruning without a zips directory" "$( (ISPGRID_CONF=$tmp/nowhere/install.conf; addon_zips_prune "$tmp/addons-empty.json"); echo "rc=$?")" "rc=0"
 
 #  Which steps run: all, --steps, or with --addons-only the ones an add-on change needs
 check "all steps" "$(step_filter)" ""
@@ -621,6 +708,14 @@ check "no terminal, no questions" "$(yes_no can_ask)" no
 #  Entry: piped into bash (curl ... | sudo bash) the installer runs; sourced (as above) it only defines functions
 piped=$(bash -s -- --help < "$here/../../install.sh" 2>&1 | head -n 1)
 check "piped into bash runs" "$piped" "Usage: sudo bash install.sh [options]"
+
+#  Step 5: zips are resolved, kept and pruned, and Composer installs them from the kept copy; the backup keeps them
+app="$here/../../install/05-app.sh"
+check "step 5 resolves the zip specs" "$(grep -c 'addons_php resolve .*ADDON_SPECS' "$app")" 1
+check "step 5 keeps each zip" "$(grep -c 'addon_zip_keep "\$file" "\$name" "\$version"' "$app")" 1
+check "step 5 prunes old zips" "$(grep -c '^addon_zips_prune "\$addons_file"$' "$app")" 1
+check "step 5 installs a zip from the kept copy" "$(grep -cF '\"type\": \"artifact\", \"url\": \"$zip_dir\"' "$app")" 1
+check "backup keeps the zips" "$(grep -c 'etc/ispgrid/addon-zips' "$here/../../backup/ispgrid-backup")" 1
 
 #  Services: the WhatsApp sender is installed, enabled and restarted with the queue worker, and runs one worker on its queues
 services="$here/../../install/08-services.sh"

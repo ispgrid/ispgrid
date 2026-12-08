@@ -15,6 +15,11 @@
  *   php addons.php resolve ADDONS_JSON REGISTRY|- SERIES ALLOW_UNLISTED [NAME[@VERSION]...]
  *                                                           the new addons.json; "warn ..." / "error ..." on stderr
  *   php addons.php reference INSTALLED_JSON NAME            the commit Composer installed
+ *   php addons.php zip FILE SERIES                          "NAME VERSION" of an add-on zip file; exit 1 and
+ *                                                           "error ..." on stderr when it can't be installed
+ *
+ * In resolve, zip:NAME@VERSION is an add-on from a zip file (after `zip` checked it). It is kept in addons.json as
+ * {"constraint": VERSION, "unlisted": true, "zip": true} and installed from the copy the installer keeps.
  */
 
 const NAME_PATTERN = '/^[a-z0-9][a-z0-9_.-]*\/[a-z0-9][a-z0-9_.-]*$/';
@@ -22,6 +27,7 @@ const VERSION_PATTERN = '/^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$/';
 const COMMIT_PATTERN = '/^[0-9a-f]{40}$/';
 const SERIES_PATTERN = '/^[0-9]+\.[0-9]+$/';
 const CONSTRAINT_PATTERN = '/^[A-Za-z0-9.^~*|,<>=-]+$/';
+const ZIP_VERSION_PATTERN = '/^[0-9]+\.[0-9]+\.[0-9]+$/';
 const REGISTRY_URL = 'https://github.com/ispgrid/addons';
 
 /**
@@ -123,6 +129,46 @@ function pick(array $registry, string $name, string $series, ?string $version = 
 }
 
 /**
+ * The name and version (without v) of an add-on zip file, or stops with exit 1 and the reason. The zip has its
+ * composer.json at the top level (as git archive makes it), with a name, a release version (Composer reads the version
+ * of a zip from there) and the core series it supports. An empty series (a branch install) takes any.
+ *
+ * @return array{0: string, 1: string}
+ */
+function zipInfo(string $file, string $series): array
+{
+    $shown = basename($file);
+    $zip = new ZipArchive;
+    if (! is_file($file) || $zip->open($file, ZipArchive::RDONLY) !== true) {
+        stop(1, "error $shown is not a zip file that can be read");
+    }
+    $json = $zip->getFromName('composer.json');
+    $zip->close();
+    $composer = is_string($json) ? json_decode($json, true) : null;
+    if (! is_array($composer)) {
+        stop(1, "error $shown has no valid composer.json at its top level");
+    }
+    $name = $composer['name'] ?? null;
+    if (! is_string($name) || ! preg_match(NAME_PATTERN, $name)) {
+        stop(1, "error $shown: its composer.json has no valid name (vendor/package)");
+    }
+    $version = is_string($composer['version'] ?? null) ? ltrim($composer['version'], 'v') : '';
+    if (! preg_match(ZIP_VERSION_PATTERN, $version)) {
+        stop(1, "error $shown: its composer.json has no release version (such as \"version\": \"0.1.0\"), which Composer needs in a zip");
+    }
+    $core = $composer['extra']['ispgrid']['core'] ?? null;
+    if (! is_array($core) || $core === [] || ! array_is_list($core)
+        || array_filter($core, fn ($s): bool => ! is_string($s) || ! preg_match(SERIES_PATTERN, $s)) !== []) {
+        stop(1, "error $shown: its composer.json has no extra.ispgrid.core (the ISPGrid versions it supports)");
+    }
+    if ($series !== '' && ! in_array($series, $core, true)) {
+        stop(1, "error $name $version supports ISPGrid ".implode(', ', $core).", this is $series");
+    }
+
+    return [$name, $version];
+}
+
+/**
  * The new addons.json for a run: requested add-ons added (NAME unpinned, NAME@VERSION pinned), entries from v0.1.2
  * and older converted, unpinned entries moved to their newest version. $registry is null when it could not be read.
  *
@@ -135,9 +181,25 @@ function resolve(array $addons, ?array $registry, string $series, bool $allowUnl
 {
     $requested = [];
     foreach ($specs as $spec) {
+        if (str_starts_with($spec, 'zip:')) {
+            [$name, $version] = array_pad(explode('@', substr($spec, 4), 2), 2, '');
+            if (! preg_match(NAME_PATTERN, $name) || ! preg_match(ZIP_VERSION_PATTERN, $version)) {
+                stop(1, "error Not an add-on zip: $spec");
+            }
+            if (! $allowUnlisted) {
+                stop(1, 'error A zip file installs code that was not reviewed. To install it anyway: --allow-unlisted');
+            }
+            $addons[$name] = ['constraint' => $version, 'unlisted' => true, 'zip' => true];
+
+            continue;
+        }
         [$name, $version] = array_pad(explode('@', $spec, 2), 2, null);
         if (! preg_match(NAME_PATTERN, $name) || ($version !== null && ! preg_match(CONSTRAINT_PATTERN, $version))) {
             stop(1, "error Not an add-on name: $spec");
+        }
+        //  From a zip, the server has no other source for it: a new version comes as a new zip
+        if (! empty($addons[$name]['zip'])) {
+            stop(1, "error $name was installed from a zip file. To change it: sudo ispgrid addon add FILE.zip --allow-unlisted (with the new zip)");
         }
         if ($registry === null) {
             stop(1, 'error The ISPGrid add-on list could not be read, so nothing can be added or updated. Check that this server reaches github.com.');
@@ -173,6 +235,16 @@ function resolve(array $addons, ?array $registry, string $series, bool $allowUnl
     foreach ($addons as $name => $entry) {
         if (! preg_match(NAME_PATTERN, (string) $name) || ! is_array($entry)) {
             stop(1, "error addons.json has an entry that is not valid: $name");
+        }
+        if (! empty($entry['zip'])) {
+            $version = (string) ($entry['constraint'] ?? '');
+            if (! preg_match(ZIP_VERSION_PATTERN, $version)) {
+                stop(1, "error addons.json has an entry that is not valid: $name");
+            }
+            $addons[$name] = ['constraint' => $version, 'unlisted' => true, 'zip' => true];
+            fwrite(STDERR, "warn $name $version came from a zip file and its code was not reviewed. To update it: sudo ispgrid addon add FILE.zip --allow-unlisted\n");
+
+            continue;
         }
         if ($registry === null) {
             continue;
@@ -274,6 +346,13 @@ switch ($command) {
             }
         }
         break;
+    case 'zip':
+        if (! class_exists(ZipArchive::class)) {
+            stop(1, "error PHP's zip extension is missing: sudo apt install php-zip");
+        }
+        [$name, $version] = zipInfo($args[0] ?? '', $args[1] ?? '');
+        echo $name, ' ', $version, "\n";
+        break;
     default:
-        stop(2, 'Usage: php addons.php validate|pick|yanked|info|available|resolve|reference ...');
+        stop(2, 'Usage: php addons.php validate|pick|yanked|info|available|resolve|reference|zip ...');
 }

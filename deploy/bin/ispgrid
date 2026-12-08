@@ -22,6 +22,7 @@ ispgrid_usage() {
 Usage:
   sudo ispgrid addon list                                    installed add-ons, updates, and what else is listed
   sudo ispgrid addon add NAME[@VERSION] [--allow-unlisted]   install an add-on (@VERSION holds that version)
+  sudo ispgrid addon add FILE.zip --allow-unlisted           install or update an add-on from a zip file
   sudo ispgrid addon remove NAME [--delete-data]             remove an add-on (its data is kept, unless --delete-data)
   sudo ispgrid addon update [NAME[@VERSION]]                 move add-ons to their newest listed version
   sudo ispgrid upgrade [installer options]                   upgrade ISPGrid (see: sudo ispgrid upgrade --help)
@@ -30,7 +31,8 @@ Usage:
   sudo ispgrid waha remove [--delete-data]                   remove WAHA (its data and linked number are kept, unless --delete-data)
 
 Add-ons come from the ISPGrid add-on list, where each version is reviewed: https://github.com/ispgrid/addons
---allow-unlisted installs one that is not listed: its code was not reviewed.
+--allow-unlisted installs one that is not listed: its code was not reviewed. A zip file is for a private add-on:
+this server then needs no access to its repository, and a newer zip updates it.
 EOF
 }
 
@@ -56,7 +58,11 @@ ispgrid_installer_args() {
         ;;
     esac
   done
-  if [[ -n "$name" ]]; then
+  if addon_is_zip "$name"; then
+    [[ "$action" == add ]] || { echo "Only add takes a zip file: sudo ispgrid addon add FILE.zip --allow-unlisted" >&2; return 1; }
+    [[ -f "$name" ]] || { echo "No such file: $name" >&2; return 1; }
+    name=$(realpath -- "$name")
+  elif [[ -n "$name" ]]; then
     addon_valid "$name" || { echo "Not an add-on name: $name (write vendor/package or vendor/package@VERSION)" >&2; return 1; }
   fi
   if [[ "$action" != update && -z "$name" ]]; then
@@ -90,7 +96,7 @@ ispgrid_list() {
   local entries=()
   if [[ -f "$ISPGRID_HOME/addons.json" ]]; then
     mapfile -t entries < <(php -r 'foreach (json_decode(file_get_contents($argv[1]), true) ?: [] as $name => $a) {
-        echo $name, " ", isset($a["commit"]) ? "registry" : "constraint", " ", $a["version"] ?? $a["constraint"] ?? "*", " ",
+        echo $name, " ", isset($a["commit"]) ? "registry" : (empty($a["zip"]) ? "constraint" : "zip"), " ", $a["version"] ?? $a["constraint"] ?? "*", " ",
           empty($a["pinned"]) ? "no" : "yes", "\n"; }' "$ISPGRID_HOME/addons.json")
   fi
   if (( ${#entries[@]} == 0 )); then
@@ -103,6 +109,7 @@ ispgrid_list() {
     installed=${installed:-$value}
     who="" info=""
     status="not reviewed"
+    if [[ "$kind" == zip ]]; then status="from a zip file (not reviewed)"; fi
     if [[ -n "$registry" ]] && info=$(addons_php info "$registry" "$name"); then
       IFS='|' read -r official who _ <<<"$info"
       if [[ "$official" == yes ]]; then who=ISPGrid; fi

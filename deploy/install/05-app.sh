@@ -13,7 +13,8 @@ COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-progr
 
 #  Add-ons: listed in addons.json (git-ignored, so upgrades keep it), each at a version from the ISPGrid add-on list
 #  (github.com/ispgrid/addons), which names the commit that was reviewed. Each is required from its GitHub repository
-#  (cloned with git: no GitHub API, so no hourly limit and no token), then one composer update for all of them,
+#  (cloned with git: no GitHub API, so no hourly limit and no token), or, for one added as a zip file, from the zip
+#  kept in /etc/ispgrid/addon-zips. Then one composer update for all of them,
 #  without -W: a conflict with the core's lock stops the install. composer.json and composer.lock show as changed
 #  while an add-on is installed; the next upgrade resets and re-adds them.
 addons_file="$ISPGRID_HOME/addons.json"
@@ -118,7 +119,8 @@ if [[ -f "$addons_file" ]] && { (( ${#OPT_ADDONS[@]} > 0 )) || [[ "$(php -r 'ech
     registry_file=-
     warn "The ISPGrid add-on list could not be read from $registry_src (or is not valid): add-ons stay at their installed versions."
   fi
-  if resolved=$(addons_php resolve "$addons_file" "$registry_file" "$series" "${OPT_ALLOW_UNLISTED:+1}" ${OPT_ADDONS[@]+"${OPT_ADDONS[@]}"} 2>"$registry_dir/resolve.err"); then
+  addon_specs "$series" ${OPT_ADDONS[@]+"${OPT_ADDONS[@]}"}
+  if resolved=$(addons_php resolve "$addons_file" "$registry_file" "$series" "${OPT_ALLOW_UNLISTED:+1}" ${ADDON_SPECS[@]+"${ADDON_SPECS[@]}"} 2>"$registry_dir/resolve.err"); then
     resolve_status=0
   else
     resolve_status=$?
@@ -133,7 +135,13 @@ if [[ -f "$addons_file" ]] && { (( ${#OPT_ADDONS[@]} > 0 )) || [[ "$(php -r 'ech
   fi
   rm -rf "$registry_dir"
   printf '%s\n' "$resolved" > "$addons_file"
+  for line in ${ADDON_ZIPS[@]+"${ADDON_ZIPS[@]}"}; do
+    read -r name version file <<<"$line"
+    addon_zip_keep "$file" "$name" "$version"
+  done
 fi
+#  Only the zips of add-ons still installed from a zip are kept
+addon_zips_prune "$addons_file"
 
 #  addon_refuse <vendor/package> <version>: the tag no longer points at the reviewed commit. The add-on leaves
 #  addons.json and, when Composer already fetched it, core's composer files are restored and vendor/ is rebuilt
@@ -153,15 +161,17 @@ addon_refuse() {
 addons=()
 ADDONS_INSTALLED=""
 if [[ -f "$addons_file" ]]; then
-  #  One line per add-on: "NAME registry VERSION COMMIT", or "NAME constraint CONSTRAINT -" (not in the list, or the
-  #  list could not be read for an entry from before it)
+  #  One line per add-on: "NAME registry VERSION COMMIT", "NAME zip VERSION -" (from a zip file), or
+  #  "NAME constraint CONSTRAINT -" (not in the list, or the list could not be read for an entry from before it)
   mapfile -t addons < <(php -r 'foreach (json_decode(file_get_contents($argv[1]), true) ?: [] as $name => $addon) {
       if (isset($addon["commit"])) { echo $name, " registry ", $addon["version"], " ", $addon["commit"], "\n"; }
+      elseif (! empty($addon["zip"])) { echo $name, " zip ", $addon["constraint"], " -\n"; }
       else { echo $name, " constraint ", $addon["constraint"] ?? "*", " -\n"; } }' "$addons_file")
 fi
 if (( ${#addons[@]} > 0 )); then
   addon_names=()
   reviewed=()
+  zipped=()
   for line in "${addons[@]}"; do
     read -r name kind value commit <<<"$line"
     addon_valid "$name@$value" || die "addons.json has an add-on entry that is not valid: $line"
@@ -177,7 +187,15 @@ if (( ${#addons[@]} > 0 )); then
       constraint=${value#v}
       reviewed+=("$name $value $commit")
     fi
-    COMPOSER_ALLOW_SUPERUSER=1 composer config "repositories.${name//\//-}" "{\"type\": \"vcs\", \"url\": \"https://github.com/$name\", \"no-api\": true}"
+    if [[ "$kind" == zip ]]; then
+      zip_dir="$(addon_zips_dir)/$name"
+      compgen -G "$zip_dir/*.zip" >/dev/null ||
+        die "The zip file of add-on $name is missing from $zip_dir. Add it again: sudo ispgrid addon add FILE.zip --allow-unlisted"
+      COMPOSER_ALLOW_SUPERUSER=1 composer config "repositories.${name//\//-}" "{\"type\": \"artifact\", \"url\": \"$zip_dir\"}"
+      zipped+=("$name")
+    else
+      COMPOSER_ALLOW_SUPERUSER=1 composer config "repositories.${name//\//-}" "{\"type\": \"vcs\", \"url\": \"https://github.com/$name\", \"no-api\": true}"
+    fi
     COMPOSER_ALLOW_SUPERUSER=1 composer require "$name:$constraint" --no-update --no-interaction
     addon_names+=("$name")
   done
@@ -222,7 +240,9 @@ if (( ${#addons[@]} > 0 )); then
     version=$(addon_version vendor/composer/installed.json "$name")
     change=$(addon_change "${addon_before[$name]:-}" "$version")
     note "Add-on $name $version: $change"
-    if [[ " ${reviewed[*]+${reviewed[*]}} " != *" $name "* ]]; then
+    if [[ " ${zipped[*]+${zipped[*]}} " == *" $name "* ]]; then
+      version+=" (from a zip file, not reviewed)"
+    elif [[ " ${reviewed[*]+${reviewed[*]}} " != *" $name "* ]]; then
       version+=" (not reviewed)"
     fi
     [[ "$change" == unchanged ]] || version+=" ($change)"

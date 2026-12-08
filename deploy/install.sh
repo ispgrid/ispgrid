@@ -65,6 +65,8 @@ Anything not given is asked; with --yes nothing is asked and the defaults are us
                             @VERSION holds that version, otherwise upgrades move it to its newest listed version
   --allow-unlisted          with --addon: install an add-on that is not in the ISPGrid add-on list (its code was
                             not reviewed); @VERSION is then any Composer constraint, such as dev-BRANCH
+  --addon=FILE.zip          with --allow-unlisted: install an add-on from a zip file (a private one: this server
+                            needs no access to its repository); a newer zip updates it
   --remove-addon=PACKAGE    stop installing an add-on (repeatable); its data, such as its database, is kept
   --delete-data             with --remove-addon: also delete the add-on's databases and files (after the run's
                             backup), also for an add-on removed earlier
@@ -553,6 +555,59 @@ addon_db_owner() {
 #  that was reviewed. deploy/install/addons.php reads it and addons.json; the helpers below fetch and compare.
 #  addons_php <args...>: runs deploy/install/addons.php (see its header for the commands)
 addons_php() { php "${ADDONS_PHP:-$ISPGRID_HOME/deploy/install/addons.php}" "$@"; }
+#  Add-ons from a zip file (--addon=/path/FILE.zip --allow-unlisted): for a private add-on, so the server needs no
+#  access to its repository. The newest zip of each is kept (root only) and Composer installs it from there, also
+#  on later upgrades; the nightly backup keeps it.
+#  addon_is_zip <spec>: the add-on is given as a zip file
+addon_is_zip() { [[ "$1" == *.zip ]]; }
+#  addon_zips_dir: where the zips are kept, in VENDOR/PACKAGE/
+addon_zips_dir() { printf '%s/addon-zips\n' "$(dirname "$ISPGRID_CONF")"; }
+#  addon_specs <series> <spec...>: sets ADDON_SPECS, the specs for addons.php resolve (a zip file becomes
+#  zip:NAME@VERSION), and ADDON_ZIPS ("NAME VERSION FILE" per zip). Stops the run on a zip that can't be installed.
+addon_specs() {
+  local series=$1 spec out
+  ADDON_SPECS=()
+  ADDON_ZIPS=()
+  for spec in "${@:2}"; do
+    if ! addon_is_zip "$spec"; then
+      ADDON_SPECS+=("$spec")
+      continue
+    fi
+    [[ -f "$spec" ]] || die "No such file: $spec"
+    out=$(addons_php zip "$spec" "$series" 2>&1) || {
+      out=$(sed -n 's/^error //p' <<<"$out" | head -n 1)
+      die "${out:-$spec is not an add-on zip file}"
+    }
+    ADDON_SPECS+=("zip:${out% *}@${out#* }")
+    ADDON_ZIPS+=("$out $spec")
+  done
+}
+#  addon_zip_keep <file> <vendor/package> <version>: keeps the zip as the add-on's only one
+addon_zip_keep() {
+  local dir dest
+  dir="$(addon_zips_dir)/$2"
+  dest="$dir/${2//\//-}-$3.zip"
+  install -d -m 700 "$(addon_zips_dir)" "$(dirname "$dir")" "$dir"
+  if [[ "$(realpath -- "$1")" != "$(realpath -m -- "$dest")" ]]; then
+    install -m 600 -- "$1" "$dest.part"
+    mv -f -- "$dest.part" "$dest"
+  fi
+  find "$dir" -mindepth 1 -maxdepth 1 ! -name "$(basename "$dest")" -exec rm -rf -- {} +
+}
+#  addon_zips_prune <addons.json>: deletes the kept zips of add-ons no longer installed from a zip
+addon_zips_prune() {
+  local root keep dir
+  root=$(addon_zips_dir)
+  [[ -d "$root" ]] || return 0
+  keep=$(php -r 'foreach (json_decode((string) @file_get_contents($argv[1]), true) ?: [] as $name => $a) {
+      if (! empty($a["zip"])) { echo $name, "\n"; } }' "$1")
+  for dir in "$root"/*/*/; do
+    [[ -d "$dir" ]] || continue
+    dir=${dir%/}
+    grep -qxF -- "${dir#"$root"/}" <<<"$keep" || rm -rf -- "$dir"
+  done
+  find "$root" -mindepth 1 -maxdepth 1 -type d -empty -delete
+}
 #  registry_fetch <repository URL or path> <dir>: clones the list into <dir>/registry and prints the path of its
 #  registry.json (git, like the code: no GitHub API and no cache, so a version pulled back a minute ago is seen)
 registry_fetch() {
@@ -978,7 +1033,11 @@ parse_args() {
       --yes) OPT_YES=1 ;;
       --verbose) OPT_VERBOSE=1 ;;
       --skip-selftest) OPT_SKIP_SELFTEST=1 ;;
-      --addon=*) OPT_ADDONS+=("${arg#*=}") ;;
+      --addon=*)
+        spec=${arg#*=}
+        if addon_is_zip "$spec" && [[ "$spec" != /* ]]; then spec="$PWD/$spec"; fi
+        OPT_ADDONS+=("$spec")
+        ;;
       --remove-addon=*) OPT_REMOVE_ADDONS+=("${arg#*=}") ;;
       --delete-data) OPT_DELETE_DATA=1 ;;
       --allow-unlisted) OPT_ALLOW_UNLISTED=1 ;;
@@ -992,8 +1051,15 @@ parse_args() {
     echo "--delete-data goes with --remove-addon=PACKAGE" >&2
     return 1
   fi
-  for spec in "${OPT_ADDONS[@]}" "${OPT_REMOVE_ADDONS[@]}"; do
-    addon_valid "$spec" || { echo "--addon and --remove-addon need vendor/package or vendor/package@version, e.g. ispgrid/ipdr (got $spec)" >&2; return 1; }
+  for spec in "${OPT_ADDONS[@]}"; do
+    if addon_is_zip "$spec"; then
+      [[ -n "${OPT_ALLOW_UNLISTED:-}" ]] || { echo "--addon=FILE.zip installs code that was not reviewed: add --allow-unlisted" >&2; return 1; }
+    else
+      addon_valid "$spec" || { echo "--addon needs vendor/package, vendor/package@version or FILE.zip, e.g. ispgrid/ipdr (got $spec)" >&2; return 1; }
+    fi
+  done
+  for spec in "${OPT_REMOVE_ADDONS[@]}"; do
+    addon_valid "$spec" || { echo "--remove-addon needs vendor/package, e.g. ispgrid/ipdr (got $spec)" >&2; return 1; }
   done
 }
 
@@ -1285,6 +1351,8 @@ panel_rows() {
 #  check is skipped: step 5 checks again.
 addons_ready_for() {
   local dir file from out
+  #  A zip is checked first: it needs no list
+  addon_specs "$(install_series "$1")" ${OPT_ADDONS[@]+"${OPT_ADDONS[@]}"}
   from=${OPT_REGISTRY:-$(conf_get registry || true)}
   from=${from:-$ISPGRID_REGISTRY_DEFAULT}
   dir=$(mktemp -d)
@@ -1297,7 +1365,7 @@ addons_ready_for() {
         foreach (array_slice($argv, 3) as $spec) { unset($a[explode("@", $spec)[0]]); }
         file_put_contents($argv[2], json_encode((object) $a));'         "$ISPGRID_HOME/addons.json" "$dir/addons.json" ${OPT_REMOVE_ADDONS[@]+"${OPT_REMOVE_ADDONS[@]}"}
     fi
-    if ! out=$(addons_php resolve "$dir/addons.json" "$file" "$(install_series "$1")" "${OPT_ALLOW_UNLISTED:+1}"       ${OPT_ADDONS[@]+"${OPT_ADDONS[@]}"} 2>&1 >/dev/null); then
+    if ! out=$(addons_php resolve "$dir/addons.json" "$file" "$(install_series "$1")" "${OPT_ALLOW_UNLISTED:+1}"       ${ADDON_SPECS[@]+"${ADDON_SPECS[@]}"} 2>&1 >/dev/null); then
       rm -rf "$dir"
       die "$(sed -n 's/^error //p' <<<"$out" | head -n 1)"
     fi

@@ -53,6 +53,17 @@ check "unknown command" "$(args addon frob)" " rc=2"
 check "no empty argument" "$(ispgrid_installer_args v0.1.3 addon remove ispgrid/ipdr | grep -c '^$')" 0
 check "no empty argument for upgrade" "$(ispgrid_installer_args v0.1.3 upgrade | grep -c '^$')" 0
 check "unknown top command" "$(args frob)" " rc=2"
+#  An add-on from a zip file: add only, the path made absolute (the installer checks the zip itself)
+printf 'zip\n' > "$tmp/box.zip"
+check "add a zip" "$(args addon add "$tmp/box.zip" --allow-unlisted)" \
+  "--version=v0.1.3 --addons-only --yes --addon=$tmp/box.zip --allow-unlisted rc=0"
+check "add a zip by a relative path" "$(cd "$tmp" && args addon add box.zip --allow-unlisted)" \
+  "--version=v0.1.3 --addons-only --yes --addon=$tmp/box.zip --allow-unlisted rc=0"
+check "add a missing zip" "$(args addon add "$tmp/gone.zip" --allow-unlisted)" " rc=1"
+check "no such file named" "$(ispgrid_installer_args v0.1.3 addon add "$tmp/gone.zip" 2>&1 >/dev/null)" "No such file: $tmp/gone.zip"
+check "remove takes a name, not a zip" "$(args addon remove "$tmp/box.zip")" " rc=1"
+check "update takes no zip" "$(args addon update "$tmp/box.zip")" " rc=1"
+check "help shows the zip" "$(ispgrid_usage | grep -c 'sudo ispgrid addon add FILE.zip --allow-unlisted')" 1
 
 #  waha: install, status, remove [--delete-data]
 wargs() {
@@ -117,6 +128,9 @@ printf '{"ispgrid/ipdr": {"version": "v0.1.0", "commit": "1111111111111111111111
 offline=$(ISPGRID_HOME=$home OPT_REGISTRY=$tmp/no-repo ispgrid_list v0.1.3 2>&1)
 check "list without the registry" "$(grep -c 'could not be read' <<<"$offline")" 1
 check "list without the registry still shows installed" "$(grep -c 'ispgrid/ipdr' <<<"$offline")" 1
+printf '{"acme/box": {"constraint": "0.1.0", "unlisted": true, "zip": true}}\n' > "$home/addons.json"
+printf '{"packages": [{"name": "acme/box", "version": "0.1.0"}]}\n' > "$home/vendor/composer/installed.json"
+check "list: from a zip file" "$(ISPGRID_HOME=$home OPT_REGISTRY=$regrepo ispgrid_list v0.1.3 | grep -c 'acme/box .*0.1.0 .*from a zip file (not reviewed)')" 1
 rm "$home/addons.json"
 check "list with nothing installed" "$(ISPGRID_HOME=$home OPT_REGISTRY=$regrepo ispgrid_list v0.1.3 | grep -c 'No add-ons installed')" 1
 
