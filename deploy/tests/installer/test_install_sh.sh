@@ -631,6 +631,42 @@ check "an unlisted add-on is refused before anything changes" "$( (ISPGRID_HOME=
 check "an unlisted add-on with the flag passes" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf OPT_ADDONS=(acme/new) OPT_ALLOW_UNLISTED=1; addons_ready_for addon-command) >/dev/null 3>&1 2>&1; echo "rc=$?")" "rc=0"
 check "an add-on being removed does not block" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf OPT_REMOVE_ADDONS=(ispgrid/documents); addons_ready_for v0.2.0) >/dev/null 3>&1 2>&1; echo "rc=$?")" "rc=0"
 check "add-ons not ready for 0.2" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf; addons_ready_for v0.2.0) 3>&1 2>&1 | grep -c 'ispgrid/documents has no version for ISPGrid 0.2')" 1
+check "a zip that is not valid is refused before anything changes" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf OPT_ADDONS=("$tmp/text.zip") OPT_ALLOW_UNLISTED=1; addons_ready_for addon-command) 3>&1 2>&1 | grep -c 'text.zip is not a zip file that can be read')" 1
+check "a zip for another series is refused before anything changes" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf OPT_ADDONS=("$tmp/box2.zip") OPT_ALLOW_UNLISTED=1; addons_ready_for v0.3.0) 3>&1 2>&1 | grep -c 'supports ISPGrid 0.1, this is 0.3')" 1
+check "a zip is checked also when the list can't be read" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$tmp/no-repo ISPGRID_CONF=$tmp/none.conf OPT_ADDONS=("$tmp/text.zip") OPT_ALLOW_UNLISTED=1; addons_ready_for addon-command) 3>&1 2>&1 | grep -c 'is not a zip file')" 1
+check "a valid zip passes" "$( (ISPGRID_HOME=$tmp/home OPT_REGISTRY=$regrepo ISPGRID_CONF=$tmp/none.conf OPT_ADDONS=("$tmp/box.zip") OPT_ALLOW_UNLISTED=1; addons_ready_for addon-command) >/dev/null 3>&1 2>&1; echo "rc=$?")" "rc=0"
+
+#  --addon=FILE.zip: the path made absolute, only with --allow-unlisted, never for --remove-addon
+(cd "$tmp" && parse_args --addon=box.zip --allow-unlisted && printf '%s\n' "${OPT_ADDONS[@]}") > "$tmp/parsed"
+check "a zip path is made absolute" "$(cat "$tmp/parsed")" "$tmp/box.zip"
+check "a zip path stays absolute" "$(parse_args --addon=/srv/box.zip --allow-unlisted && printf '%s\n' "${OPT_ADDONS[@]}")" /srv/box.zip
+check "a zip needs --allow-unlisted" "$(parse_args --addon=/srv/box.zip 2>&1; echo "rc=$?")" \
+  "--addon=FILE.zip installs code that was not reviewed: add --allow-unlisted
+rc=1"
+check "remove takes a name, not a zip" "$(exit_code parse_args --remove-addon=/srv/box.zip)" 1
+unset OPT_ALLOW_UNLISTED
+#  addon_specs: a zip becomes zip:NAME@VERSION for addons.php resolve, the others pass as they are
+addon_specs 0.1 ispgrid/ipdr "$tmp/box.zip"
+check "specs" "${ADDON_SPECS[*]}" "ispgrid/ipdr zip:acme/box@0.1.0"
+check "zips to keep" "${ADDON_ZIPS[*]}" "acme/box 0.1.0 $tmp/box.zip"
+check "a bad zip stops the run" "$( (addon_specs 0.1 "$tmp/nover.zip") 3>&1 2>&1 | grep -c 'nover.zip: its composer.json has no release version')" 1
+check "a missing zip stops the run" "$( (addon_specs 0.1 "$tmp/gone.zip") 3>&1 2>&1 | grep -c "No such file: $tmp/gone.zip")" 1
+#  addon_zip_keep: the newest zip of each add-on, under /etc/ispgrid/addon-zips/VENDOR/PACKAGE
+zips_conf=$tmp/etc/install.conf
+check "zips directory" "$(ISPGRID_CONF=$zips_conf addon_zips_dir)" "$tmp/etc/addon-zips"
+(ISPGRID_CONF=$zips_conf; addon_zip_keep "$tmp/box.zip" acme/box 0.1.0)
+check "zip kept" "$(ls "$tmp/etc/addon-zips/acme/box")" acme-box-0.1.0.zip
+(ISPGRID_CONF=$zips_conf; addon_zip_keep "$tmp/box2.zip" acme/box 0.2.0)
+check "only the newest zip kept" "$(ls "$tmp/etc/addon-zips/acme/box")" acme-box-0.2.0.zip
+(ISPGRID_CONF=$zips_conf; addon_zip_keep "$tmp/etc/addon-zips/acme/box/acme-box-0.2.0.zip" acme/box 0.2.0)
+check "the kept zip given again stays" "$(ls "$tmp/etc/addon-zips/acme/box")" acme-box-0.2.0.zip
+#  addon_zips_prune: the zips of add-ons that are no longer installed from a zip go
+mkdir -p "$tmp/etc/addon-zips/acme/old" && touch "$tmp/etc/addon-zips/acme/old/acme-old-1.0.0.zip"
+(ISPGRID_CONF=$zips_conf; addon_zips_prune "$tmp/addons-zip.json")
+check "zip of a removed add-on deleted" "$(ls "$tmp/etc/addon-zips/acme")" box
+(ISPGRID_CONF=$zips_conf; addon_zips_prune "$tmp/addons-empty.json")
+check "no zip add-ons left" "$(ls "$tmp/etc/addon-zips")" ""
+check "pruning without a zips directory" "$( (ISPGRID_CONF=$tmp/nowhere/install.conf; addon_zips_prune "$tmp/addons-empty.json"); echo "rc=$?")" "rc=0"
 
 #  Which steps run: all, --steps, or with --addons-only the ones an add-on change needs
 check "all steps" "$(step_filter)" ""
