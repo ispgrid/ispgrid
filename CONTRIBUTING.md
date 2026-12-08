@@ -157,7 +157,8 @@ is a full example.
 - **What it may use:** `App\Contracts` (`SessionKeeper`, `CustomerFormTab`, and since core 0.1.7 `PaymentGateway`
   with the `App\Payments\PaymentGateways` registry), the registries `App\Support\Permissions`,
   `App\Support\Navigation\Navigation`, `App\Support\SessionKeepers` and those in `App\Support\Addons`
-  (`AddonSettings`, `CustomerFormTabs`, `CustomerTabs`, `CustomerCards`), `App\Support\Addons\PrivateFile`, `AppSetting::valueOf()` and
+  (`AddonSettings`, `CustomerFormTabs`, `CustomerTabs`, `CustomerCards`, and since core 0.1.30 `SelfcareSections`,
+  `DashboardCards` and `CustomerColumns`), `App\Support\Addons\PrivateFile`, `AppSetting::valueOf()` and
   `AppSetting::put()`, `ActivityFormatter::addEventLabel()`, the Livewire concerns `AuthorizesEveryRequest` and
   `ShowsToasts`, the `x-ui.*` Blade components, and core actions such as `RechargeAccount`. Everything else in core
   is internal and may change in any release. Since core 0.1.4 `RechargeAccount::handle()` takes two optional
@@ -198,11 +199,29 @@ is a full example.
   `app(CustomerTabs::class)->register('documents', fn () => __('Documents'), 'pkg::customer-tab', fn (User $user,
   Account $account): bool => ..., 50)`. The key is the tab's name in the page address (`?tab=documents`): lowercase
   letters, digits and `-`, not one of core's tabs. Core's tabs have orders 10 (Details), 20 (Connection),
-  70 (Recharges), 80 (Messages) and 90 (Activity); only the open tab is rendered. `CustomerTabs` arrived in core
+  30 (Sessions), 70 (Recharges), 75 (Billing), 80 (Messages) and 90 (Activity); only the open tab is rendered. `CustomerTabs` arrived in core
   0.1.2: on 0.1.1, check `class_exists(CustomerTabs::class)` and register a card instead.
 - **A card on the customer page:** a Livewire component that takes `accountId`, registered with
   `app(CustomerCards::class)->register('pkg::customer-card', fn (User $user, Account $account): bool => ..., 50)`.
   Cards show at the end of the Details tab; prefer a tab for anything longer than a few lines.
+- **A section on the Selfcare home (core 0.1.30):** a Livewire component registered with
+  `app(SelfcareSections::class)->register('pkg::selfcare-section', fn (Account $account): bool => ..., 50)`. Sections
+  show after core's (after Bills), before the links at the bottom. Core passes the component nothing: take the
+  customer from `App\Http\Middleware\SelfcareSession::account()` in every render and action, never from an id or a
+  public property, which the browser can change. Pages of your own behind the Selfcare login:
+  `Route::middleware(['web', 'selfcare'])->prefix('selfcare/pkg')->name('selfcare.pkg.')`, Livewire pages with the
+  `layouts::public` layout.
+- **A card on the dashboard (core 0.1.30):** `app(DashboardCards::class)->register('pkg-thing', 'attention', fn (User
+  $user): ?array => ..., 50)`. The group is `attention`, `customers`, `renewals` or `money`; the closure returns
+  `['label' => ..., 'value' => 12, 'href' => ..., 'tone' => 'amber', 'icon' => 'signal', 'hint' => ...]` (only label
+  and value are required; tone is neutral, green, amber or red, and a warning tone in Needs attention turns its heading
+  red), or null to leave it out, for example without your permission. It runs on every dashboard load: read your own
+  database, never a remote server. A card that throws is left out and reported.
+- **A column on the customers list (core 0.1.30):** `app(CustomerColumns::class)->register('pkg-thing', fn () =>
+  __('Thing'), fn (User $user): bool => ..., fn (Collection $accounts): array => ..., 50)`. The last closure gets the
+  page's customers at once (at most 50) and returns a cell per account id: a string, or `['text' => ..., 'color' =>
+  'green']` for a badge (green, red, amber, blue or zinc). Make one query for the whole page, not one per customer.
+  Columns show after NAS; a closure that throws gives empty cells and is reported.
 - **Files:** `<x-ui.file-upload wire:model="..." />` for uploads (Livewire; at most 10 MB, the server's limit). Keep
   files on the `addons` disk under your own directory (`Storage::disk('addons')->put('documents/...')`), list that
   directory in `extra.ispgrid.paths` (e.g. `"paths": ["documents"]`: lowercase letters, digits, `_` or `-`), and
