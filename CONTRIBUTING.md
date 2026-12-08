@@ -250,6 +250,12 @@ is a full example.
 - **Install on a server:** `sudo ispgrid addon add vendor/pkg` (core 0.1.3 or newer). A branch, or an add-on that is
   not listed yet: `sudo ispgrid addon add vendor/pkg@dev-BRANCH --allow-unlisted` (it warns that the code was not
   reviewed). On older cores: `sudo /opt/ispgrid/deploy/install.sh --addon=vendor/pkg`.
+- **A private add-on (core 0.1.31):** ship it as a zip file, so the server needs no access to its repository. Write
+  the release's `"version": "0.1.0"` in `composer.json` (Composer reads a zip's version from there), tag it, and make
+  the zip with `git archive --format=zip -o vendor-pkg-0.1.0.zip v0.1.0`. On the server:
+  `sudo ispgrid addon add vendor-pkg-0.1.0.zip --allow-unlisted`. The installer keeps the zip in
+  `/etc/ispgrid/addon-zips` (in the nightly backup) and installs it from there on every upgrade. A newer zip, added
+  the same way, updates it; `sudo ispgrid addon update` leaves it alone.
 - **List your add-on:** servers install only add-ons in the [ISPGrid add-on list](https://github.com/ispgrid/addons).
   Tag a release, then open a pull request there with `php bin/add-version vendor/pkg vX.Y.Z`. Its CI checks that
   `require` lists only `php` and the license is MIT, BSD, Apache-2.0 or ISC; then the code is reviewed before it is
