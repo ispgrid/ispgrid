@@ -49,6 +49,9 @@
             <x-ui.th>{{ __('Status') }}</x-ui.th>
             <x-ui.th>{{ __('Expiry') }}</x-ui.th>
             <x-ui.th>{{ __('NAS') }}</x-ui.th>
+            @foreach ($this->addonColumns as $column)
+                <x-ui.th wire:key="column-{{ $column['key'] }}">{{ $column['label'] }}</x-ui.th>
+            @endforeach
         </x-slot:head>
 
         @forelse ($this->rows as $row)
@@ -84,10 +87,19 @@
                     @endif
                 </x-ui.td>
                 <x-ui.td>{{ $row['router'] ?? __('Any NAS') }}</x-ui.td>
+                @foreach ($row['addon'] as $cell)
+                    <x-ui.td wire:key="cell-{{ $row['id'] }}-{{ $loop->index }}">
+                        @if ($cell !== null && $cell['color'] !== null)
+                            <x-ui.badge :color="$cell['color']">{{ $cell['text'] }}</x-ui.badge>
+                        @elseif ($cell !== null)
+                            {{ $cell['text'] }}
+                        @endif
+                    </x-ui.td>
+                @endforeach
             </tr>
         @empty
             <tr>
-                <x-ui.td colspan="6" class="text-center text-zinc-600 dark:text-zinc-400">{{ __('No customers match.') }}</x-ui.td>
+                <x-ui.td :colspan="$this->columnCount" class="text-center text-zinc-600 dark:text-zinc-400">{{ __('No customers match.') }}</x-ui.td>
             </tr>
         @endforelse
     </x-ui.table>

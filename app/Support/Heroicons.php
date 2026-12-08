@@ -84,6 +84,14 @@ final class Heroicons
     }
 
     /**
+     * Whether an icon of this name exists.
+     */
+    public static function has(string $name): bool
+    {
+        return array_key_exists($name, self::PATHS);
+    }
+
+    /**
      * Whether the icon points a reading direction (back, log out), so right-to-left languages show it mirrored.
      */
     public static function pointsDirection(string $name): bool

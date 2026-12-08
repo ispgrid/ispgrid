@@ -20,6 +20,7 @@ use App\Models\SelfcareAccount;
 use App\Payments\PaymentGateways;
 use App\Payments\QuickPay;
 use App\Payments\UpiDetails;
+use App\Support\Addons\SelfcareSections;
 use App\Support\Money;
 use App\Support\PublicPage;
 use App\Support\Selfcare;
@@ -316,6 +317,17 @@ new class extends Component
     public function canChangePppoePassword(): bool
     {
         return Selfcare::canChangePppoePassword() && $this->account->service_type === ServiceType::Ppp;
+    }
+
+    /**
+     * The add-on sections for this customer, shown after Bills.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function addonSections(): array
+    {
+        return app(SelfcareSections::class)->for($this->account);
     }
 
     public function render(): View
