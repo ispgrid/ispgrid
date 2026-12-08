@@ -549,6 +549,57 @@ check "resolve no version for series" "$(addons_php resolve "$tmp/addons-docs.js
   "error ispgrid/documents has no version for ISPGrid 0.2 yet: wait for one, or remove it with sudo ispgrid addon remove ispgrid/documents"
 check "resolve with no add-ons" "$(json_norm "$(addons_php resolve "$tmp/none.json" "$reg" 0.1 0)")" '{}'
 check "resolve refuses a hostile name" "$(exit_code addons_php resolve "$tmp/addons-empty.json" "$reg" 0.1 1 'acme/x;id')" 1
+
+#  An add-on from a zip file: addons.php zip checks it, resolve records it as zip:NAME@VERSION
+#  make_zip <file> <composer.json, or - for none>: a zip with that composer.json at its top level
+make_zip() {
+  php -r '$z = new ZipArchive(); $z->open($argv[1], ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    if ($argv[2] !== "-") { $z->addFromString("composer.json", $argv[2]); }
+    $z->addFromString("src/Box.php", "<?php\n"); $z->close();' "$1" "$2"
+}
+make_zip "$tmp/box.zip" '{"name": "acme/box", "version": "v0.1.0", "extra": {"ispgrid": {"core": ["0.1", "0.2"]}}}'
+check "zip: name and version" "$(addons_php zip "$tmp/box.zip" 0.1)" "acme/box 0.1.0"
+make_zip "$tmp/box2.zip" '{"name": "acme/box", "version": "0.2.0", "extra": {"ispgrid": {"core": ["0.1"]}}}'
+check "zip: version without v" "$(addons_php zip "$tmp/box2.zip" 0.1)" "acme/box 0.2.0"
+printf 'not a zip\n' > "$tmp/text.zip"
+check "zip: not a zip" "$(addons_php zip "$tmp/text.zip" 0.1 2>&1 >/dev/null; echo "rc=$?")" \
+  "error text.zip is not a zip file that can be read
+rc=1"
+make_zip "$tmp/bare.zip" -
+check "zip: no composer.json" "$(addons_php zip "$tmp/bare.zip" 0.1 2>&1)" "error bare.zip has no valid composer.json at its top level"
+make_zip "$tmp/bad.zip" '{"name": "acme/box",'
+check "zip: composer.json not valid" "$(addons_php zip "$tmp/bad.zip" 0.1 2>&1)" "error bad.zip has no valid composer.json at its top level"
+make_zip "$tmp/noname.zip" '{"name": "Acme Box", "version": "0.1.0", "extra": {"ispgrid": {"core": ["0.1"]}}}'
+check "zip: name not valid" "$(addons_php zip "$tmp/noname.zip" 0.1 2>&1)" "error noname.zip: its composer.json has no valid name (vendor/package)"
+make_zip "$tmp/nover.zip" '{"name": "acme/box", "extra": {"ispgrid": {"core": ["0.1"]}}}'
+check "zip: no version" "$(addons_php zip "$tmp/nover.zip" 0.1 2>&1)" \
+  "error nover.zip: its composer.json has no release version (such as \"version\": \"0.1.0\"), which Composer needs in a zip"
+make_zip "$tmp/branch.zip" '{"name": "acme/box", "version": "dev-main", "extra": {"ispgrid": {"core": ["0.1"]}}}'
+check "zip: a branch is no release" "$(exit_code addons_php zip "$tmp/branch.zip" 0.1)" 1
+make_zip "$tmp/nocore.zip" '{"name": "acme/box", "version": "0.1.0"}'
+check "zip: no core list" "$(addons_php zip "$tmp/nocore.zip" 0.1 2>&1)" \
+  "error nocore.zip: its composer.json has no extra.ispgrid.core (the ISPGrid versions it supports)"
+check "zip: another series" "$(addons_php zip "$tmp/box2.zip" 0.3 2>&1)" "error acme/box 0.2.0 supports ISPGrid 0.1, this is 0.3"
+check "zip: a branch install takes any series" "$(addons_php zip "$tmp/box2.zip" '')" "acme/box 0.2.0"
+check "zip: missing file" "$(exit_code addons_php zip "$tmp/none.zip" 0.1)" 1
+check "resolve adds a zip" "$(json_norm "$(addons_php resolve "$tmp/addons-empty.json" "$reg" 0.1 1 zip:acme/box@0.1.0 2>/dev/null)")" \
+  '{"acme/box":{"constraint":"0.1.0","unlisted":true,"zip":true}}'
+check "resolve needs the flag for a zip" "$(addons_php resolve "$tmp/addons-empty.json" "$reg" 0.1 0 zip:acme/box@0.1.0 2>&1 >/dev/null)" \
+  "error A zip file installs code that was not reviewed. To install it anyway: --allow-unlisted"
+check "resolve adds a zip without the list" "$(json_norm "$(addons_php resolve "$tmp/addons-empty.json" - 0.1 1 zip:acme/box@0.1.0 2>/dev/null)")" \
+  '{"acme/box":{"constraint":"0.1.0","unlisted":true,"zip":true}}'
+check "resolve refuses a zip spec that is not valid" "$(exit_code addons_php resolve "$tmp/addons-empty.json" "$reg" 0.1 1 'zip:acme/box@dev-main')" 1
+printf '{"acme/box": {"constraint": "0.1.0", "unlisted": true, "zip": true}}\n' > "$tmp/addons-zip.json"
+check "resolve keeps a zip add-on" "$(json_norm "$(addons_php resolve "$tmp/addons-zip.json" "$reg" 0.1 0 2>/dev/null)")" \
+  '{"acme/box":{"constraint":"0.1.0","unlisted":true,"zip":true}}'
+check "resolve keeps a zip add-on without the list" "$(json_norm "$(addons_php resolve "$tmp/addons-zip.json" - 0.1 0 2>/dev/null)")" \
+  '{"acme/box":{"constraint":"0.1.0","unlisted":true,"zip":true}}'
+check "zip add-on: how to update it" "$(addons_php resolve "$tmp/addons-zip.json" "$reg" 0.1 0 2>&1 >/dev/null)" \
+  "warn acme/box 0.1.0 came from a zip file and its code was not reviewed. To update it: sudo ispgrid addon add FILE.zip --allow-unlisted"
+check "resolve moves a zip add-on to a newer zip" "$(json_norm "$(addons_php resolve "$tmp/addons-zip.json" "$reg" 0.1 1 zip:acme/box@0.2.0 2>/dev/null)")" \
+  '{"acme/box":{"constraint":"0.2.0","unlisted":true,"zip":true}}'
+check "a zip add-on is not updated by name" "$(addons_php resolve "$tmp/addons-zip.json" "$reg" 0.1 1 acme/box 2>&1 >/dev/null)" \
+  "error acme/box was installed from a zip file. To change it: sudo ispgrid addon add FILE.zip --allow-unlisted (with the new zip)"
 #  tag_commit: the commit a tag points to, also for an annotated tag
 repo="$tmp/tagrepo"
 git init -q "$repo" && git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
