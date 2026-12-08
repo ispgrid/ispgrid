@@ -156,6 +156,12 @@
         </section>
     @endif
 
+    @foreach ($this->addonSections as $section)
+        <section class="grid grid-cols-1 gap-3 border-t border-zinc-200 pt-5 dark:border-zinc-800" wire:key="addon-section-{{ $section }}">
+            <livewire:dynamic-component :is="$section" :key="'addon-section-'.$section" />
+        </section>
+    @endforeach
+
     <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
         <div class="flex flex-wrap gap-x-4 gap-y-2">
             <x-ui.link :href="route('selfcare.password')">{{ __('Change selfcare password') }}</x-ui.link>
