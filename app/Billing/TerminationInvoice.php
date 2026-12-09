@@ -63,10 +63,13 @@ final readonly class TerminationInvoice
      */
     public function choices(): array
     {
-        return array_map(fn (TerminateInvoice $choice): string => $choice->value, array_values(array_filter(
-            TerminateInvoice::cases(),
-            fn (TerminateInvoice $choice): bool => $choice !== TerminateInvoice::DaysUsed || $this->chargesDaysUsed(),
-        )));
+        $choices = [TerminateInvoice::Keep->value, TerminateInvoice::Cancel->value];
+
+        if ($this->chargesDaysUsed()) {
+            $choices[] = TerminateInvoice::DaysUsed->value;
+        }
+
+        return $choices;
     }
 
     public function chargesDaysUsed(): bool
@@ -86,7 +89,7 @@ final readonly class TerminationInvoice
         $period = 'Charges for period '.$this->invoice->period_from->format(RechargeInvoice::DATE_FORMAT).' to '.$now->format(RechargeInvoice::DATE_FORMAT)
             ." ({$this->usedDays} of {$this->totalDays} days)";
 
-        return $this->invoice->lines->map(fn (InvoiceLine $line): LineInput => new LineInput(
+        return array_values($this->invoice->lines->map(fn (InvoiceLine $line): LineInput => new LineInput(
             description: $line->description,
             subDescription: str_starts_with((string) $line->sub_description, 'Charges for period ') ? $period : $line->sub_description,
             itemCode: $line->item_code,
@@ -97,7 +100,7 @@ final readonly class TerminationInvoice
             discountAmount: Decimal::compare((string) $line->discount_amount, '0') > 0 && Decimal::compare((string) $line->discount_percent, '0') === 0
                 ? $scale((string) $line->discount_amount) : null,
             itemId: $line->item_id,
-        ))->values()->all();
+        ))->all());
     }
 
     public function roundOff(): bool

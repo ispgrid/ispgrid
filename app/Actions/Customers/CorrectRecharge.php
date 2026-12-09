@@ -64,7 +64,7 @@ final class CorrectRecharge
         $decimals = Currency::decimals();
         $invoice = $wrong->invoice_id === null ? null : Invoice::query()->find($wrong->invoice_id);
         $invoiced = $invoice !== null && $invoice->status !== InvoiceStatus::Cancelled;
-        $periodFrom = $pending !== null ? null : ($invoice?->period_from ?? $start);
+        $periodFrom = $pending !== null ? null : ($invoice->period_from ?? $start);
 
         if ($invoiced) {
             $amount = RechargeInvoice::draft($account, $plan, BillingSettings::current(), $discount, $periodFrom, $expiry, $pending)->total;
