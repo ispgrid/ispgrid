@@ -12,9 +12,11 @@ use App\Billing\ChargeOptions;
 use App\Billing\Decimal;
 use App\Billing\RechargePrice;
 use App\Billing\Statement;
+use App\Billing\TerminationInvoice;
 use App\Enums\AccountStatus;
 use App\Enums\DisconnectReason;
 use App\Enums\RechargeKind;
+use App\Enums\TerminateInvoice;
 use App\Exceptions\CustomerNotExpired;
 use App\Exceptions\ExpiryChangedMeanwhile;
 use App\Exceptions\FirstLoginPlanNeedsHotspot;
@@ -114,6 +116,11 @@ new class extends Component
     public string $speed_note = '';
 
     public string $terminate_note = '';
+
+    /**
+     * Terminate: what happens to the unpaid invoice of the period (a TerminateInvoice value).
+     */
+    public string $terminate_invoice = 'keep';
 
     public function mount(int $accountId): void
     {
@@ -565,25 +572,80 @@ new class extends Component
         $this->authorizeLive('changeStatus');
         $this->resetValidation();
         $this->terminate_note = '';
+        $this->terminate_invoice = TerminateInvoice::Keep->value;
+        unset($this->terminateOffer);
         $this->dispatch('modal-open', name: 'terminate');
     }
 
     /**
-     * Removes the plan and sets the customer Terminated; auto renew and a waiting renewal end. Disconnects them.
+     * What the Terminate dialog says: the expiry that ends now, and the unpaid invoice staff with Cancel invoices may
+     * cancel or cut down to the days used (choice value => label).
+     *
+     * @return array{expiry: ?string, invoice: ?array{number: string, total: string, period: ?string, choices: array<string, string>}}
+     */
+    #[Computed]
+    public function terminateOffer(): array
+    {
+        $account = $this->account;
+        $now = now();
+        $format = AppSetting::valueOf('date_format', 'd/m/Y').' H:i';
+        $expiry = $account->expiry !== null && $account->expiry->greaterThan($now) ? $account->expiry->format($format) : null;
+        $offer = Gate::allows('cancel-invoices') ? TerminationInvoice::for($account, $now) : null;
+
+        if ($offer === null) {
+            return ['expiry' => $expiry, 'invoice' => null];
+        }
+
+        $money = Money::fromSettings();
+        $total = $money->format((string) $offer->invoice->total);
+        $choices = [
+            TerminateInvoice::Keep->value => __('Keep it: the customer still owes :amount', ['amount' => $total]),
+            TerminateInvoice::Cancel->value => __('Cancel it: the customer owes nothing for this period'),
+        ];
+
+        if ($offer->chargesDaysUsed()) {
+            $choices[TerminateInvoice::DaysUsed->value] = __('Charge only days used: :used of :total days, :amount', [
+                'used' => $offer->usedDays, 'total' => $offer->totalDays, 'amount' => $money->format($offer->daysUsedTotal($account, $now)),
+            ]);
+        }
+
+        return ['expiry' => $expiry, 'invoice' => [
+            'number' => $offer->invoice->number,
+            'total' => $total,
+            'period' => $offer->invoice->period_from === null || $offer->invoice->period_to === null ? null
+                : $offer->invoice->period_from->format($format).' - '.$offer->invoice->period_to->format($format),
+            'choices' => $choices,
+        ]];
+    }
+
+    /**
+     * Sets the customer Terminated: no plan, the expiry ends now, auto renew and a waiting renewal end, and the unpaid
+     * invoice is kept, cancelled or cut down as chosen. Disconnects them.
      */
     public function terminate(TerminateAccount $terminate): void
     {
         $this->authorizeLive('changeStatus');
         $this->terminate_note = trim($this->terminate_note);
+        unset($this->terminateOffer);
+        $offered = array_keys($this->terminateOffer['invoice']['choices'] ?? [TerminateInvoice::Keep->value => '']);
 
-        $this->validate(['terminate_note' => ['required', 'string', 'max:500']], [
+        $this->validate([
+            'terminate_note' => ['required', 'string', 'max:500'],
+            'terminate_invoice' => ['required', Rule::in($offered)],
+        ], [
             'terminate_note.required' => __('Say why the customer is terminated.'),
+            'terminate_invoice.in' => __('The invoice changed meanwhile. Choose again.'),
         ]);
 
         try {
-            $terminate->handle($this->accountId, $this->terminate_note);
+            $terminate->handle($this->accountId, $this->terminate_note, TerminateInvoice::from($this->terminate_invoice));
         } catch (RenewalHasPayments) {
-            $this->addError('terminate_note', __("Remove the advance renewal's payments first: there are no refunds yet."));
+            $this->addError('terminate_note', __("Remove the advance renewal's payments first."));
+
+            return;
+        } catch (InvalidArgumentException) {
+            unset($this->terminateOffer);
+            $this->addError('terminate_invoice', __('The invoice changed meanwhile. Choose again.'));
 
             return;
         } catch (ModelNotFoundException) {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Customers\CancelRecharge;
+use App\Actions\Customers\CorrectRecharge;
 use App\Actions\Customers\DeleteAccount;
 use App\Actions\Customers\RechargeAccount;
 use App\Actions\Customers\RenameAccount;
@@ -10,7 +11,10 @@ use App\Actions\Radius\SyncAccountToRadius;
 use App\Actions\Radius\UnlockAccount;
 use App\Billing\BillingSettings;
 use App\Billing\ChargeOptions;
+use App\Billing\Decimal;
+use App\Billing\Discount;
 use App\Billing\RechargePrice;
+use App\Billing\RefundInput;
 use App\Enums\AccountStatus;
 use App\Enums\DisconnectReason;
 use App\Enums\IpRangeKind;
@@ -18,8 +22,10 @@ use App\Enums\RechargeKind;
 use App\Enums\ServiceType;
 use App\Enums\ValidityUnit;
 use App\Exceptions\CannotCancelRecharge;
+use App\Exceptions\CannotCorrectRecharge;
 use App\Exceptions\ExpiryChangedMeanwhile;
 use App\Exceptions\FirstLoginPlanNeedsHotspot;
+use App\Exceptions\InvoicingNotReady;
 use App\Jobs\DisconnectAccount;
 use App\Livewire\Concerns\AuthorizesEveryRequest;
 use App\Livewire\Concerns\PricesRecharges;
@@ -117,6 +123,26 @@ new #[Title('Customer')] class extends Component
     public ?int $cancel_recharge_id = null;
 
     public string $cancel_recharge_reason = '';
+
+    /**
+     * Correct recharge: the recharge being corrected, the customer's expiry when the dialog opened, the right plan,
+     * why, and the refund when the customer paid more than the right plan costs.
+     */
+    #[Locked]
+    public ?int $correct_recharge_id = null;
+
+    #[Locked]
+    public string $correct_base_expiry = '';
+
+    public string $correct_plan_id = '';
+
+    public string $correct_reason = '';
+
+    public string $correct_refund_method = '';
+
+    public string $correct_refund_reference = '';
+
+    public bool $correct_refund_returned = false;
 
     /**
      * The expiry the dialog's suggestion was computed from (RechargeAccount::expiryKey()), so a recharge saved
@@ -608,7 +634,7 @@ new #[Title('Customer')] class extends Component
      *
      * Only the newest can be cancelled (CancelRecharge::cancellable()), by staff with Cancel recharges.
      *
-     * @return list<array{id: int, when: string, plan: string, kind: ?string, expiry: string, amount: string, invoice: ?array{id: int, number: string}, note: string, staff: string, cancelled: bool, can_cancel: bool}>
+     * @return list<array{id: int, when: string, plan: string, kind: ?string, expiry: string, amount: string, invoice: ?array{id: int, number: string}, note: string, staff: string, cancelled: bool, can_cancel: bool, can_correct: bool}>
      */
     #[Computed]
     public function recharges(): array
@@ -616,6 +642,7 @@ new #[Title('Customer')] class extends Component
         $format = $this->dateFormat();
         $money = Money::fromSettings();
         $mayCancel = ! $this->account->trashed() && Gate::allows('cancel-recharges');
+        $mayCorrect = $mayCancel && Gate::allows('recharge-customers');
 
         return Recharge::query()->where('account_id', $this->accountId)
             ->with(['plan' => fn ($query) => $query->withTrashed(), 'user' => fn ($query) => $query->withTrashed(), 'invoice'])
@@ -625,6 +652,7 @@ new #[Title('Customer')] class extends Component
                 'kind' => $recharge->kind === RechargeKind::Recharge ? null : $recharge->kind->label(),
                 'cancelled' => $recharge->cancelled_at !== null,
                 'can_cancel' => $mayCancel && $index === 0 && CancelRecharge::cancellable($recharge),
+                'can_correct' => $mayCorrect && $index === 0 && CancelRecharge::cancellable($recharge),
                 'when' => $recharge->created_at->format($format),
                 'plan' => $recharge->plan?->name ?? __('None'),
                 'expiry' => $recharge->new_pending_validity !== null
@@ -1137,6 +1165,172 @@ new #[Title('Customer')] class extends Component
     /**
      * Cancel recharges, on a customer who is not deleted.
      */
+    public function openCorrectRecharge(int $rechargeId): void
+    {
+        $this->authorizeCorrectRecharge();
+        $this->resetValidation();
+        $recharge = Recharge::query()->where('account_id', $this->accountId)->with('invoice.lines')->findOrFail($rechargeId);
+        $this->correct_recharge_id = $recharge->id;
+        $this->correct_base_expiry = RechargeAccount::expiryKey($this->account);
+        $this->correct_plan_id = (string) ($recharge->plan_id ?? '');
+        $this->correct_reason = '';
+        $this->correct_refund_method = (string) ($recharge->invoice?->payments()->value('payment_method_id') ?? array_key_first($this->paymentMethods) ?? '');
+        $this->correct_refund_reference = '';
+        $this->correct_refund_returned = false;
+        $this->resetDiscount($this->account, $recharge->plan);
+        $line = $recharge->invoice?->lines->first();
+
+        if ($line !== null) {
+            $fixed = Decimal::compare((string) $line->discount_percent, '0') === 0 && Decimal::compare((string) $line->discount_amount, '0') > 0;
+            $this->discount_type = $fixed ? Discount::AMOUNT : Discount::PERCENT;
+            $this->discount_value = $fixed ? (string) $line->discount_amount
+                : (Decimal::compare((string) $line->discount_percent, '0') > 0 ? Decimal::trim((string) $line->discount_percent) : '');
+        }
+
+        unset($this->correctOutcome);
+        $this->dispatch('modal-open', name: 'correct-recharge');
+    }
+
+    /**
+     * What the correction gives for the chosen plan and discount, or null until a plan is chosen.
+     *
+     * @return ?array{start: string, expiry: string, past: bool, amount: string, invoiced: bool, paid: string, refund: ?string, owed: ?string, refund_raw: string, amount_raw: string}
+     */
+    #[Computed]
+    public function correctOutcome(): ?array
+    {
+        $recharge = $this->correct_recharge_id === null ? null : Recharge::query()->where('account_id', $this->accountId)->find($this->correct_recharge_id);
+        $plan = $this->correct_plan_id === '' || ! ctype_digit($this->correct_plan_id) ? null : Plan::query()->find((int) $this->correct_plan_id);
+
+        if ($recharge === null || $plan === null) {
+            return null;
+        }
+
+        $outcome = CorrectRecharge::outcome($recharge, $this->account, $plan, $this->typedDiscount());
+        $money = Money::fromSettings();
+        $format = $this->dateFormat();
+
+        return [
+            'start' => $outcome['start']->format($format),
+            'expiry' => $outcome['pending'] !== null ? ValidityUnit::firstLoginLabel($outcome['pending']) : (string) $outcome['expiry']?->format($format),
+            'past' => $outcome['expiry'] !== null && $outcome['expiry']->lessThanOrEqualTo(now()),
+            'amount' => $money->format($outcome['amount']),
+            'invoiced' => $outcome['invoiced'],
+            'paid' => $money->format($outcome['paid']),
+            'refund' => Decimal::compare($outcome['refund'], '0') > 0 ? $money->format($outcome['refund']) : null,
+            'owed' => Decimal::compare($outcome['owed'], '0') > 0 ? $money->format($outcome['owed']) : null,
+            'refund_raw' => $outcome['refund'],
+            'amount_raw' => $outcome['amount'],
+        ];
+    }
+
+    /**
+     * Gives the right plan from the wrong recharge's start: the invoice is reissued, payments move to it, and money
+     * paid over the new total is recorded as refunded. An online customer is disconnected so the right plan applies.
+     */
+    public function correctRecharge(CorrectRecharge $correct): void
+    {
+        $this->authorizeCorrectRecharge();
+        $this->correct_reason = trim($this->correct_reason);
+        $this->correct_refund_reference = trim($this->correct_refund_reference);
+        unset($this->correctOutcome);
+        $outcome = $this->correctOutcome;
+        $refunds = $outcome !== null && $outcome['refund'] !== null;
+
+        $this->validate([
+            'correct_plan_id' => ['required', 'integer', Rule::exists('plans', 'id')->whereNull('deleted_at')],
+            'correct_reason' => ['required', 'string', 'max:255'],
+            ...$this->discountRules(['mode' => $outcome !== null && $outcome['invoiced'] ? 'invoice' : 'amount'], Plan::query()->find((int) $this->correct_plan_id)),
+            ...($refunds ? [
+                'correct_refund_method' => ['required', Rule::in(array_map('strval', array_keys($this->paymentMethods)))],
+                'correct_refund_reference' => ['nullable', 'string', 'max:100'],
+                'correct_refund_returned' => ['accepted'],
+            ] : []),
+        ], [
+            'correct_refund_returned.accepted' => __('Tick that you have returned the money to the customer.'),
+        ], ['correct_plan_id' => __('plan'), 'correct_reason' => __('reason'), 'correct_refund_method' => __('method'), ...$this->discountAttributes()]);
+
+        if ($refunds && ! Gate::allows('record-payments')) {
+            $this->addError('correct_refund_returned', __('A refund needs Record payments. Ask someone who can record payments.'));
+
+            return;
+        }
+
+        $recharge = Recharge::query()->where('account_id', $this->accountId)->find($this->correct_recharge_id);
+        $planChanged = $recharge !== null && $recharge->plan_id !== (int) $this->correct_plan_id;
+
+        if ($recharge === null) {
+            $this->addError('correct_reason', __('Only the latest recharge can be corrected.'));
+
+            return;
+        }
+
+        if (! $planChanged && $outcome !== null && Decimal::compare((string) $recharge->amount, $outcome['amount_raw']) === 0) {
+            $this->addError('correct_plan_id', __('Choose another plan or discount: this is what the recharge already gives.'));
+
+            return;
+        }
+
+        try {
+            $disconnect = $correct->handle($recharge->id, (int) $this->correct_plan_id, $this->typedDiscount(), $this->correct_reason, $this->correct_base_expiry,
+                $refunds ? new RefundInput((int) $this->correct_refund_method, $outcome['refund_raw'], $this->correct_refund_reference === '' ? null : $this->correct_refund_reference) : null);
+        } catch (CannotCorrectRecharge $refused) {
+            unset($this->correctOutcome);
+            $this->addError(in_array($refused->why, ['refund-needed', 'refund-changed'], true) ? 'correct_refund_returned' : 'correct_reason', match ($refused->why) {
+                'advance-waiting' => __('Cancel the advance renewal first.'),
+                'too-old' => __('This recharge was made before cancelling was possible.'),
+                'first-login-started' => __('Its first-login validity has started. Use Change plan and Change expiry instead.'),
+                'refund-needed', 'refund-changed' => __('The amount to refund changed meanwhile. Check it and save again.'),
+                default => __('Only the latest recharge can be corrected.'),
+            });
+
+            return;
+        } catch (ExpiryChangedMeanwhile) {
+            $this->correct_base_expiry = RechargeAccount::expiryKey($this->account);
+            unset($this->correctOutcome);
+            $this->addError('correct_reason', __('The expiry changed meanwhile. Check the dialog and save again.'));
+
+            return;
+        } catch (FirstLoginPlanNeedsHotspot) {
+            $this->addError('correct_plan_id', __('A first-login plan is for Hotspot customers only.'));
+
+            return;
+        } catch (InvoicingNotReady) {
+            $this->addError('correct_reason', __('Invoicing is off or not set up, so the invoice cannot be reissued.'));
+
+            return;
+        } catch (ModelNotFoundException) {
+            $this->toastDeletedMeanwhile();
+
+            return;
+        }
+
+        $disconnected = $disconnect && DisconnectAccount::dispatchIfOnline($this->account->username, DisconnectReason::RechargeCorrected);
+        unset($this->account, $this->service, $this->activityRows, $this->timeline, $this->hasMoreActivity, $this->recharges, $this->correctOutcome);
+        $this->status = (string) $this->account->status_id->value;
+        $this->dispatch('modal-close', name: 'correct-recharge');
+        $this->dispatch('account-changed')->to('pages::customers.plan-card');
+
+        $expiry = $this->account->expiry;
+        $message = $expiry === null ? __('Recharge corrected.') : __('Recharge corrected. The expiry is now :date.', ['date' => $expiry->format($this->dateFormat())]);
+
+        if ($refunds) {
+            $message .= ' '.__('Refund of :amount recorded.', ['amount' => $outcome['refund']]);
+        }
+
+        if ($disconnected) {
+            $message .= ' '.__('They are disconnected so the change applies now.');
+        }
+
+        $this->toast($message);
+    }
+
+    private function authorizeCorrectRecharge(): void
+    {
+        $this->authorize('view', $this->account);
+        abort_unless(Gate::allows('cancel-recharges') && Gate::allows('recharge-customers') && ! $this->account->trashed(), 403);
+    }
+
     private function authorizeCancelRecharge(): void
     {
         $this->authorize('view', $this->account);

@@ -17,9 +17,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * One recharge of an account: its kind, the plan, the expiry before and after (or the validity left waiting for
  * the first login), and who did it. Rows made since Cancel recharge existed also keep the old plan, first-login
  * validity and status, so the latest one can be undone; a cancelled row stays, marked, and drops out of totals.
+ * A row made by Correct recharge points at the one it corrected (corrects_id).
  */
 #[Fillable(['account_id', 'plan_id', 'old_plan_id', 'kind', 'old_expiry', 'new_expiry', 'new_pending_validity',
-    'old_pending_validity', 'old_status', 'amount', 'invoice_id', 'note', 'user_id', 'cancelled_at', 'cancelled_by',
+    'old_pending_validity', 'old_status', 'amount', 'invoice_id', 'corrects_id', 'note', 'user_id', 'cancelled_at', 'cancelled_by',
     'cancel_reason'])]
 class Recharge extends Model
 {
@@ -40,6 +41,7 @@ class Recharge extends Model
             'old_pending_validity' => 'integer',
             'old_status' => AccountStatus::class,
             'cancelled_at' => 'datetime',
+            'corrects_id' => 'integer',
         ];
     }
 
@@ -108,5 +110,15 @@ class Recharge extends Model
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);
+    }
+
+    /**
+     * The recharge this one corrected (Correct recharge).
+     *
+     * @return BelongsTo<Recharge, $this>
+     */
+    public function corrects(): BelongsTo
+    {
+        return $this->belongsTo(Recharge::class, 'corrects_id');
     }
 }

@@ -37,7 +37,10 @@
     <x-ui.modal name="billing-cancel-invoice">
         <form wire:submit="cancelInvoice" class="grid grid-cols-1 gap-5" novalidate>
             <x-ui.heading size="lg">{{ __('Cancel invoice') }}</x-ui.heading>
-            <x-ui.text>{{ __('The invoice keeps its number and owes nothing. A recharge it was issued for stays as it is.') }}</x-ui.text>
+            <x-ui.text>{{ __('The invoice keeps its number and owes nothing.') }}</x-ui.text>
+            @if ($this->cancellingRecharge !== null)
+                <x-ui.alert :variant="$this->cancellingRecharge['mode'] === 'older' ? 'info' : 'warning'">{{ $this->cancellingRecharge['text'] }}</x-ui.alert>
+            @endif
             <x-ui.input wire:model="cancel_reason" :label="__('Reason')" maxlength="255" />
             <div class="flex justify-end gap-2">
                 <x-ui.button variant="secondary" x-on:click="$dispatch('modal-close', { name: 'billing-cancel-invoice' })">{{ __('Keep it') }}</x-ui.button>

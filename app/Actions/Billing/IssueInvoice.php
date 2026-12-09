@@ -123,6 +123,7 @@ final class IssueInvoice
 
         return [
             'title' => $settings->invoiceTitle(),
+            'period_label' => $settings->periodLabel !== '' ? $settings->periodLabel : null,
             'place_of_supply' => $customer['place_of_supply'],
             'tax_setup' => $setup->id(),
             'item_code_label' => $setup->itemCodeLabel(),

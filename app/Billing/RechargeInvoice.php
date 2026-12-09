@@ -7,10 +7,11 @@ use App\Enums\ValidityUnit;
 use App\Models\Account;
 use App\Models\Plan;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Str;
 
 /**
  * The one line of a recharge invoice: the plan name, then the bill period (or the validity waiting for the first
- * login), at the plan price less the discount (given at the recharge, or the customer's saved one). No speed: the plan name usually says
+ * login, or the plan's description when Billing settings say so), at the plan price less the discount (given at the recharge, or the customer's saved one). No speed: the plan name usually says
  * it, and the real speed can differ. The text is English, as the invoice prints it.
  */
 final class RechargeInvoice
@@ -39,7 +40,7 @@ final class RechargeInvoice
 
         return [new LineInput(
             description: $plan->name,
-            subDescription: $when,
+            subDescription: self::planDescription($plan, $settings) ?? $when,
             itemCode: $itemCode,
             quantity: '1',
             unitPrice: (string) $plan->price,
@@ -47,6 +48,18 @@ final class RechargeInvoice
             taxed: $plan->charge_tax,
             discountAmount: $discount->isAmount() && ! $discount->isNone() ? $discount->value : null,
         )];
+    }
+
+    /**
+     * The plan's description, when the settings print it instead of the period: null without one, or with one in
+     * letters the PDF cannot print. Cut to what an invoice line holds.
+     */
+    private static function planDescription(Plan $plan, BillingSettings $settings): ?string
+    {
+        $description = trim((string) $plan->description);
+
+        return $settings->planLine !== 'description' || $description === '' || ! LatinText::isLatin($description)
+            ? null : Str::limit($description, 255, '');
     }
 
     /**

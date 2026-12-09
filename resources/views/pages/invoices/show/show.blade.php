@@ -55,7 +55,7 @@
                     <dt class="text-zinc-600 dark:text-zinc-400">{{ __('Place of supply') }}</dt><dd>{{ $this->printed['place_of_supply'] }}</dd>
                 @endif
                 @if ($this->printed['bill_period'])
-                    <dt class="text-zinc-600 dark:text-zinc-400">{{ __('Bill period') }}</dt><dd>{{ $this->printed['bill_period'] }}</dd>
+                    <dt class="text-zinc-600 dark:text-zinc-400">{{ $this->printed['period_label'] ?? __('Bill period') }}</dt><dd>{{ $this->printed['bill_period'] }}</dd>
                 @endif
             </dl>
         </div>
@@ -152,6 +152,35 @@
                                 <span class="text-xs">{{ __('Removed: :reason', ['reason' => $payment['reason']]) }}</span>
                             @elseif ($this->can['remove'])
                                 <x-ui.button size="sm" variant="ghost" wire:click="openRemovePayment({{ $payment['id'] }})">{{ __('Remove') }}</x-ui.button>
+                            @endif
+                        </x-ui.td>
+                    </tr>
+                @endforeach
+            </x-ui.table>
+        </x-ui.card>
+    @endif
+
+    @if ($this->refunds !== [])
+        <x-ui.card>
+            <x-ui.heading>{{ __('Refunds') }}</x-ui.heading>
+            <x-ui.table class="mt-4">
+                <x-slot:head>
+                    <x-ui.th>{{ __('Date') }}</x-ui.th>
+                    <x-ui.th>{{ __('Method') }}</x-ui.th>
+                    <x-ui.th>{{ __('Reference') }}</x-ui.th>
+                    <x-ui.th class="text-end">{{ __('Amount') }}</x-ui.th>
+                    <x-ui.th>{{ __('Staff') }}</x-ui.th>
+                </x-slot:head>
+                @foreach ($this->refunds as $refund)
+                    <tr wire:key="refund-{{ $refund['id'] }}">
+                        <x-ui.td class="tabular-nums whitespace-nowrap">{{ $refund['date'] }}</x-ui.td>
+                        <x-ui.td>{{ __('Refund, :method', ['method' => $refund['method']]) }}</x-ui.td>
+                        <x-ui.td class="break-words">{{ $refund['reference'] }}</x-ui.td>
+                        <x-ui.td class="text-end tabular-nums">-{{ $refund['amount'] }}</x-ui.td>
+                        <x-ui.td>
+                            {{ $refund['staff'] }}
+                            @if ($refund['note'])
+                                <span class="block text-xs">{{ $refund['note'] }}</span>
                             @endif
                         </x-ui.td>
                     </tr>

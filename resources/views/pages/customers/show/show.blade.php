@@ -327,6 +327,9 @@
                             <x-ui.td>{{ $recharge['note'] }}</x-ui.td>
                             <x-ui.td>{{ $recharge['staff'] }}</x-ui.td>
                             <x-ui.td class="text-end whitespace-nowrap">
+                                @if ($recharge['can_correct'])
+                                    <x-ui.button variant="ghost" size="sm" wire:click="openCorrectRecharge({{ $recharge['id'] }})">{{ __('Correct recharge') }}</x-ui.button>
+                                @endif
                                 @if ($recharge['can_cancel'])
                                     <x-ui.button variant="ghost" size="sm" class="text-red-600 dark:text-red-400" wire:click="openCancelRecharge({{ $recharge['id'] }})">{{ __('Cancel recharge') }}</x-ui.button>
                                 @endif
@@ -346,6 +349,51 @@
                     <div class="flex justify-end gap-2">
                         <x-ui.button variant="secondary" x-on:click="$dispatch('modal-close', { name: 'cancel-recharge' })">{{ __('Keep it') }}</x-ui.button>
                         <x-ui.button type="submit" variant="danger">{{ __('Cancel recharge') }}</x-ui.button>
+                    </div>
+                </form>
+            </x-ui.modal>
+        @endcan
+
+        @can('correct-recharges')
+            <x-ui.modal name="correct-recharge" width="md">
+                <form wire:submit="correctRecharge" class="grid grid-cols-1 gap-5" novalidate>
+                    <x-ui.heading size="lg">{{ __('Correct recharge') }}</x-ui.heading>
+                    <x-ui.text muted>{{ __('Gives the right plan from the same start as this recharge, so the days already used are not free. Its invoice is cancelled and reissued, and payments move to the new one. Data used stays counted. No message is sent.') }}</x-ui.text>
+                    <x-ui.select wire:model.live="correct_plan_id" id="field-correct-plan" :label="__('Plan')" :options="$this->rechargePlans" :placeholder="__('Choose a plan')" />
+                    <div class="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-2">
+                        <x-ui.input wire:model.live.blur="discount_value" id="field-correct-discount_value" inputmode="decimal" :label="__('Discount')" />
+                        <x-ui.select wire:model.live="discount_type" id="field-correct-discount_type" :label="__('Type')" :options="['percent' => __('Percent'), 'amount' => __('Amount')]" />
+                    </div>
+                    @if ($this->correctOutcome !== null)
+                        <dl class="grid grid-cols-1 gap-1 rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-700">
+                            <div class="flex justify-between gap-4"><dt>{{ __('Starts') }}</dt><dd class="tabular-nums">{{ $this->correctOutcome['start'] }}</dd></div>
+                            <div class="flex justify-between gap-4"><dt>{{ __('New expiry') }}</dt><dd class="tabular-nums">{{ $this->correctOutcome['expiry'] }}</dd></div>
+                            <div class="flex justify-between gap-4"><dt>{{ __('New amount') }}</dt><dd class="tabular-nums">{{ $this->correctOutcome['amount'] }}</dd></div>
+                            @if ($this->correctOutcome['invoiced'])
+                                <div class="flex justify-between gap-4"><dt>{{ __('Already paid') }}</dt><dd class="tabular-nums">{{ $this->correctOutcome['paid'] }}</dd></div>
+                            @endif
+                            @if ($this->correctOutcome['owed'] !== null)
+                                <div class="flex justify-between gap-4 font-semibold"><dt>{{ __('Still owed') }}</dt><dd class="tabular-nums">{{ $this->correctOutcome['owed'] }}</dd></div>
+                            @endif
+                            @if ($this->correctOutcome['refund'] !== null)
+                                <div class="flex justify-between gap-4 font-semibold text-red-600 dark:text-red-400"><dt>{{ __('Refund') }}</dt><dd class="tabular-nums">{{ $this->correctOutcome['refund'] }}</dd></div>
+                            @endif
+                        </dl>
+                        @if ($this->correctOutcome['past'])
+                            <x-ui.alert variant="warning">{{ __('The new expiry has already passed: the customer is expired after this.') }}</x-ui.alert>
+                        @endif
+                        @if ($this->correctOutcome['refund'] !== null)
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <x-ui.select wire:model="correct_refund_method" id="field-correct-refund_method" :label="__('Refund method')" :options="$this->paymentMethods" />
+                                <x-ui.input wire:model="correct_refund_reference" id="field-correct-refund_reference" :label="__('Reference')" maxlength="100" />
+                            </div>
+                            <x-ui.checkbox wire:model="correct_refund_returned" id="field-correct-refund_returned" :label="__('I have returned :amount to the customer', ['amount' => $this->correctOutcome['refund']])" />
+                        @endif
+                    @endif
+                    <x-ui.input wire:model="correct_reason" id="field-correct-reason" :label="__('Reason')" maxlength="255" required />
+                    <div class="flex justify-end gap-2">
+                        <x-ui.button variant="secondary" x-on:click="$dispatch('modal-close', { name: 'correct-recharge' })">{{ __('Cancel') }}</x-ui.button>
+                        <x-ui.button type="submit">{{ __('Correct recharge') }}</x-ui.button>
                     </div>
                 </form>
             </x-ui.modal>

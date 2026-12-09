@@ -33,6 +33,17 @@
 
     <table>
         <tr>
+            <td class="center title-row" colspan="2" style="padding-bottom: 10px;">
+                <div class="title">{{ $invoice['title'] }}</div>
+                @if ($invoice['cancelled'])
+                    <div class="bold" style="color: #b42318;">CANCELLED{{ $invoice['cancel_reason'] ? ': '.$invoice['cancel_reason'] : '' }}</div>
+                    @if ($invoice['replaced_by'])
+                        <div>Replaced by {{ $invoice['replaced_by'] }}</div>
+                    @endif
+                @endif
+            </td>
+        </tr>
+        <tr>
             <td style="width: 60%;">
                 <div class="company-name">{{ $invoice['company']['name'] }}</div>
                 @foreach ($invoice['company']['lines'] as $line)
@@ -51,17 +62,6 @@
             <td class="right" style="width: 40%;">
                 @if ($invoice['logo'])
                     <img src="{{ $invoice['logo'] }}" alt="" style="max-height: 80px; max-width: 220px;">
-                @endif
-            </td>
-        </tr>
-        <tr>
-            <td class="center title-row" colspan="2" style="padding-top: 8px;">
-                <div class="title">{{ $invoice['title'] }}</div>
-                @if ($invoice['cancelled'])
-                    <div class="bold" style="color: #b42318;">CANCELLED{{ $invoice['cancel_reason'] ? ': '.$invoice['cancel_reason'] : '' }}</div>
-                    @if ($invoice['replaced_by'])
-                        <div>Replaced by {{ $invoice['replaced_by'] }}</div>
-                    @endif
                 @endif
             </td>
         </tr>
@@ -86,7 +86,7 @@
                         <tr><td class="label" style="border: 0; padding: 1px 0;">Place of supply</td><td class="right" style="border: 0; padding: 1px 0;">{{ $invoice['place_of_supply'] }}</td></tr>
                     @endif
                     @if ($invoice['bill_period'])
-                        <tr><td class="label" style="border: 0; padding: 1px 0;">Bill period</td><td class="right" style="border: 0; padding: 1px 0;">{{ $invoice['bill_period'] }}</td></tr>
+                        <tr><td class="label" style="border: 0; padding: 1px 0;">{{ $invoice['period_label'] ?? 'Bill period' }}</td><td class="right" style="border: 0; padding: 1px 0;">{{ $invoice['bill_period'] }}</td></tr>
                     @elseif ($invoice['validity'])
                         <tr><td class="label" style="border: 0; padding: 1px 0;">Validity</td><td class="right" style="border: 0; padding: 1px 0;">{{ $invoice['validity'] }}</td></tr>
                     @endif

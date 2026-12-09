@@ -21,6 +21,7 @@ enum DisconnectReason: string
     case PppoePasswordChanged = 'pppoe-password-changed';
     case UsernameChanged = 'username-changed';
     case RechargeCancelled = 'recharge-cancelled';
+    case RechargeCorrected = 'recharge-corrected';
     case PppoePasswordReset = 'pppoe-password-reset';
     case StaticIpAdded = 'static-ip-added';
     case StaticIpExpired = 'static-ip-expired';
@@ -43,6 +44,7 @@ enum DisconnectReason: string
             self::PppoePasswordChanged => __('PPPoE password changed in Selfcare'),
             self::UsernameChanged => __('username changed'),
             self::RechargeCancelled => __('recharge cancelled'),
+            self::RechargeCorrected => __('recharge corrected'),
             self::PppoePasswordReset => __('PPPoE password reset by staff'),
             self::StaticIpAdded => __('static IP added'),
             self::StaticIpExpired => __('static IP expired'),

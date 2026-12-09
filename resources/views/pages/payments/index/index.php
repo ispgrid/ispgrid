@@ -5,6 +5,7 @@ use App\Livewire\Concerns\AuthorizesEveryRequest;
 use App\Models\AppSetting;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
+use App\Models\Refund;
 use App\Models\User;
 use App\Support\CsvExport;
 use App\Support\Currency;
@@ -20,8 +21,8 @@ use Livewire\WithPagination;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Every payment, newest first, removed ones struck through, with filters (period, method, staff), totals per
- * method and a CSV export. Totals and the export need View sales.
+ * Every payment, newest first, removed ones struck through, then the refunds, with filters (period, method, staff),
+ * totals per method (less refunds) and a CSV export. Totals and the export need View sales.
  */
 new #[Title('Payments')] class extends Component
 {
@@ -92,7 +93,34 @@ new #[Title('Payments')] class extends Component
     }
 
     /**
-     * Received per method over the filtered payments, removed ones left out; empty without View sales.
+     * Money returned to customers over the same filters, newest first (at most 100; the export has them all).
+     *
+     * @return list<array{id: int, date: string, invoice: string, invoiceId: int, customer: string, method: string, reference: string, amount: string, staff: string, note: ?string}>
+     */
+    #[Computed]
+    public function refunds(): array
+    {
+        $money = Money::fromSettings();
+        $format = AppSetting::valueOf('date_format', 'd/m/Y').' H:i';
+
+        return $this->filteredRefunds()->with(['invoice', 'method', 'user'])->latest('refunded_at')->latest('id')->limit(100)->get()
+            ->map(fn (Refund $refund): array => [
+                'id' => $refund->id,
+                'date' => $refund->refunded_at->format($format),
+                'invoice' => (string) $refund->invoice?->number,
+                'invoiceId' => $refund->invoice_id,
+                'customer' => (string) ($refund->invoice?->customer['name'] ?? ''),
+                'method' => (string) $refund->method?->name,
+                'reference' => (string) $refund->reference,
+                'amount' => $money->format((string) $refund->amount),
+                'staff' => $refund->user?->name ?? __('System'),
+                'note' => $refund->note,
+            ])->values()->all();
+    }
+
+    /**
+     * Received per method over the filtered payments less the refunds, removed payments left out; empty without
+     * View sales.
      *
      * @return array<string, string>
      */
@@ -105,10 +133,13 @@ new #[Title('Payments')] class extends Component
 
         $money = Money::fromSettings();
         $names = PaymentMethod::query()->pluck('name', 'id');
+        $received = $this->filtered()->withoutTrashed()->reorder()->groupBy('payment_method_id')
+            ->selectRaw('payment_method_id, SUM(amount) AS total')->toBase()->pluck('total', 'payment_method_id');
+        $refunded = $this->filteredRefunds()->groupBy('payment_method_id')
+            ->selectRaw('payment_method_id, SUM(amount) AS total')->toBase()->pluck('total', 'payment_method_id');
 
-        return $this->filtered()->withoutTrashed()->reorder()->groupBy('payment_method_id')
-            ->selectRaw('payment_method_id, SUM(amount) AS received')->toBase()->get()
-            ->mapWithKeys(fn (object $row): array => [(string) ($names[$row->payment_method_id] ?? '') => $money->format(Decimal::round((string) $row->received, Currency::decimals()))])
+        return $received->keys()->merge($refunded->keys())->unique()
+            ->mapWithKeys(fn (int|string $id): array => [(string) ($names[$id] ?? '') => $money->format(Decimal::round(Decimal::sub((string) ($received[$id] ?? '0'), (string) ($refunded[$id] ?? '0')), Currency::decimals()))])
             ->sortKeys()->all();
     }
 
@@ -147,6 +178,19 @@ new #[Title('Payments')] class extends Component
                     $payment->trashed() ? 'Removed: '.$payment->remove_reason : '',
                 ];
             }
+
+            foreach ($this->filteredRefunds()->with(['invoice', 'method', 'user'])->oldest('refunded_at')->oldest('id')->lazy(500) as $refund) {
+                yield [
+                    $refund->refunded_at->format('Y-m-d H:i'),
+                    (string) $refund->invoice?->number,
+                    (string) ($refund->invoice?->customer['name'] ?? ''),
+                    (string) $refund->method?->name,
+                    (string) $refund->reference,
+                    '-'.$refund->amount,
+                    $refund->user?->name ?? 'System',
+                    'Refund',
+                ];
+            }
         };
 
         return CsvExport::download('payments-'.now()->format('Y-m-d').'.csv',
@@ -161,6 +205,18 @@ new #[Title('Payments')] class extends Component
         return Payment::withTrashed()
             ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->from) === 1, fn (Builder $query) => $query->where('paid_at', '>=', $this->from.' 00:00:00'))
             ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->to) === 1, fn (Builder $query) => $query->where('paid_at', '<=', $this->to.' 23:59:59'))
+            ->when(ctype_digit($this->method), fn (Builder $query) => $query->where('payment_method_id', (int) $this->method))
+            ->when(ctype_digit($this->staff), fn (Builder $query) => $query->where('user_id', (int) $this->staff));
+    }
+
+    /**
+     * @return Builder<Refund>
+     */
+    private function filteredRefunds(): Builder
+    {
+        return Refund::query()
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->from) === 1, fn (Builder $query) => $query->where('refunded_at', '>=', $this->from.' 00:00:00'))
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->to) === 1, fn (Builder $query) => $query->where('refunded_at', '<=', $this->to.' 23:59:59'))
             ->when(ctype_digit($this->method), fn (Builder $query) => $query->where('payment_method_id', (int) $this->method))
             ->when(ctype_digit($this->staff), fn (Builder $query) => $query->where('user_id', (int) $this->staff));
     }

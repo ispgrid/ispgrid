@@ -88,6 +88,12 @@ new #[Title('Billing')] class extends Component
 
     public string $receipt_title = BillingSettings::RECEIPT_TITLE;
 
+    public string $period_label = '';
+
+    public string $plan_line = 'period';
+
+    public bool $installation_address_when_different = false;
+
     /** @var TemporaryUploadedFile|null */
     public $logo = null;
 
@@ -148,6 +154,9 @@ new #[Title('Billing')] class extends Component
         $this->show_signature = $company->showSignature;
         $this->invoice_title = $settings->invoiceTitle;
         $this->receipt_title = $settings->receiptTitle;
+        $this->period_label = $settings->periodLabel;
+        $this->plan_line = $settings->planLine;
+        $this->installation_address_when_different = $settings->installationAddressWhenDifferent;
         $this->numbering_format = $settings->numbering->format;
         $this->number_digits = (string) $settings->numbering->digits;
         $this->restart_yearly = $settings->numbering->restartYearly;
@@ -178,6 +187,20 @@ new #[Title('Billing')] class extends Component
             'indian' => __('12,34,567.00 (Indian)'),
             'international' => __('1,234,567.00 (International)'),
             'dot' => __('1.234.567,00 (Dot)'),
+        ];
+    }
+
+    /**
+     * What a plan's invoice line prints under the plan name.
+     *
+     * @return array<string, string>
+     */
+    #[Computed]
+    public function planLines(): array
+    {
+        return [
+            'period' => __('Bill period'),
+            'description' => __('Plan description'),
         ];
     }
 
@@ -236,6 +259,9 @@ new #[Title('Billing')] class extends Component
             'show_signature' => ['boolean'],
             'invoice_title' => ['nullable', 'string', 'max:20', $this->printable(...)],
             'receipt_title' => ['nullable', 'string', 'max:40', $this->printable(...)],
+            'period_label' => ['nullable', 'string', 'max:20', $this->printable(...)],
+            'plan_line' => ['required', Rule::in(BillingSettings::PLAN_LINES)],
+            'installation_address_when_different' => ['boolean'],
             'logo' => ['nullable', 'file', 'mimetypes:image/png,image/jpeg', 'max:200'],
             'numbering_format' => ['required', 'string', 'max:40', 'regex:/\{N\}/', 'regex:/^[A-Za-z0-9{}\/\-_.]+$/',
                 function (string $attribute, mixed $value, Closure $fail): void {
@@ -561,6 +587,9 @@ new #[Title('Billing')] class extends Component
             'enabled' => $this->enabled ? '1' : '0',
             'invoice_title' => trim($this->invoice_title),
             'receipt_title' => trim($this->receipt_title),
+            'period_label' => trim($this->period_label),
+            'plan_line' => $this->plan_line,
+            'installation_address_when_different' => $this->installation_address_when_different ? '1' : '0',
             'invoice_hotspot' => $this->invoice_hotspot ? '1' : '0',
             'company' => (string) json_encode($company->toArray(), JSON_UNESCAPED_UNICODE),
             'numbering_format' => $this->numbering_format,

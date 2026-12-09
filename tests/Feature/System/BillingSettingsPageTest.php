@@ -354,6 +354,31 @@ it('saves the invoice and receipt titles', function () {
         ->and($settings->receiptTitle)->toBe('MONEY RECEIPT');
 });
 
+it('saves the period label and what the plan line prints', function () {
+    Livewire::test('pages::system.billing-settings')
+        ->assertSet('period_label', '')
+        ->assertSet('plan_line', 'period')
+        ->assertSet('installation_address_when_different', false)
+        ->set('period_label', 'Invoice period')
+        ->set('plan_line', 'description')
+        ->set('installation_address_when_different', true)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $settings = BillingSettings::current();
+    expect($settings->periodLabel)->toBe('Invoice period')
+        ->and($settings->planLine)->toBe('description')
+        ->and($settings->installationAddressWhenDifferent)->toBeTrue();
+});
+
+it('refuses a period label the PDF cannot print and an unknown plan line', function () {
+    Livewire::test('pages::system.billing-settings')
+        ->set('period_label', 'अवधि')
+        ->set('plan_line', 'speed')
+        ->call('save')
+        ->assertHasErrors(['period_label', 'plan_line']);
+});
+
 it('refuses titles in letters the PDF cannot print', function () {
     Livewire::test('pages::system.billing-settings')
         ->set('invoice_title', 'कर बीजक')

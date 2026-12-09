@@ -66,4 +66,37 @@
             <div class="mt-4">{{ $this->payments->links() }}</div>
         @endif
     </x-ui.card>
+
+    @if ($this->refunds !== [])
+        <x-ui.card>
+            <x-ui.heading class="mb-4">{{ __('Refunds') }}</x-ui.heading>
+            <x-ui.table>
+                <x-slot:head>
+                    <x-ui.th>{{ __('Date') }}</x-ui.th>
+                    <x-ui.th>{{ __('Invoice') }}</x-ui.th>
+                    <x-ui.th>{{ __('Customer') }}</x-ui.th>
+                    <x-ui.th>{{ __('Method') }}</x-ui.th>
+                    <x-ui.th>{{ __('Reference') }}</x-ui.th>
+                    <x-ui.th class="text-end">{{ __('Amount') }}</x-ui.th>
+                    <x-ui.th>{{ __('Recorded by') }}</x-ui.th>
+                </x-slot:head>
+                @foreach ($this->refunds as $refund)
+                    <tr wire:key="refund-{{ $refund['id'] }}">
+                        <x-ui.td class="tabular-nums whitespace-nowrap">{{ $refund['date'] }}</x-ui.td>
+                        <x-ui.td class="whitespace-nowrap"><x-ui.link href="{{ route('invoices.show', $refund['invoiceId']) }}" wire:navigate>{{ $refund['invoice'] }}</x-ui.link></x-ui.td>
+                        <x-ui.td>{{ $refund['customer'] }}</x-ui.td>
+                        <x-ui.td>{{ $refund['method'] }}</x-ui.td>
+                        <x-ui.td class="break-words">{{ $refund['reference'] }}</x-ui.td>
+                        <x-ui.td class="text-end tabular-nums">-{{ $refund['amount'] }}</x-ui.td>
+                        <x-ui.td>
+                            {{ $refund['staff'] }}
+                            @if ($refund['note'])
+                                <span class="block text-xs">{{ $refund['note'] }}</span>
+                            @endif
+                        </x-ui.td>
+                    </tr>
+                @endforeach
+            </x-ui.table>
+        </x-ui.card>
+    @endif
 </section>

@@ -23,7 +23,7 @@ final class InvoiceView
     /**
      * @return array{
      *     title: string, number: string, date: string, due_date: string, terms: string, place_of_supply: ?string,
-     *     bill_period: ?string, validity: ?string, logo: ?string, cancelled: bool, cancel_reason: ?string, replaces: ?string, replaced_by: ?string,
+     *     bill_period: ?string, period_label: ?string, validity: ?string, logo: ?string, cancelled: bool, cancel_reason: ?string, replaces: ?string, replaced_by: ?string,
      *     company: array{name: string, lines: list<string>, tax: ?string, extra: list<string>, contact: list<string>},
      *     customer: array{username: string, account_number: ?string, billing_lines: list<string>, connectivity_lines: list<string>, tax_label: string, tax_number: ?string},
      *     item_code_label: ?string,
@@ -52,6 +52,7 @@ final class InvoiceView
             'place_of_supply' => $invoice->place_of_supply === null ? null : GstStates::label($invoice->place_of_supply),
             'bill_period' => $invoice->period_from === null || $invoice->period_to === null ? null
                 : $invoice->period_from->format($dateFormat).' to '.$invoice->period_to->format($dateFormat),
+            'period_label' => $invoice->period_label,
             'validity' => $invoice->validity_text,
             'logo' => self::logo(self::text($company, 'logo')),
             'cancelled' => $invoice->status === InvoiceStatus::Cancelled,

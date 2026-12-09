@@ -43,7 +43,7 @@
                     @if ($this->hotspotOn)
                         <x-ui.switch wire:model="hotspot_starts_at_first_login" :label="__('Validity starts at first login')" :description="__('For Hotspot customers: the time starts at their first login. Unused, it never runs out.')" />
                     @endif
-                    <x-ui.textarea wire:model="description" :label="__('Description')" rows="2" maxlength="1000" />
+                    <x-ui.textarea wire:model.live.blur="description" :printed="$this->billingSettings->planLine === 'description'" :label="__('Description')" rows="2" maxlength="1000" />
                 </x-ui.tab-panel>
 
                 <x-ui.tab-panel name="speed" class="grid grid-cols-1 gap-5">
