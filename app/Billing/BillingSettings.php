@@ -15,6 +15,11 @@ final readonly class BillingSettings
 {
     public const string RECEIPT_TITLE = 'PAYMENT RECEIPT';
 
+    public const string PERIOD_LABEL = 'Bill period';
+
+    /** What a plan's line prints under its name: the bill period, or the plan's description. */
+    public const array PLAN_LINES = ['period', 'description'];
+
     /**
      * @param  array<string, string>  $taxConfig  the tax setup's fields (single: name, rate; india-gst: rate, state, item_code)
      */
@@ -33,6 +38,9 @@ final readonly class BillingSettings
         public string $invoiceTitle = '', // empty: the tax setup's own title
         public string $receiptTitle = self::RECEIPT_TITLE,
         public int $staticIpHoldDays = 30, // an expired static IP stays reserved this long; 0 until staff release it
+        public string $periodLabel = '', // empty: Bill period
+        public string $planLine = 'period',
+        public bool $installationAddressWhenDifferent = false, // print the installation address only when billing elsewhere
     ) {}
 
     public static function current(): self
@@ -74,6 +82,9 @@ final readonly class BillingSettings
             invoiceTitle: trim($value('invoice_title', '')),
             receiptTitle: trim($value('receipt_title', '')) !== '' ? trim($value('receipt_title', '')) : self::RECEIPT_TITLE,
             staticIpHoldDays: max(0, min(365, (int) $value('static_ip_hold_days', '30'))),
+            periodLabel: trim($value('period_label', '')),
+            installationAddressWhenDifferent: $value('installation_address_when_different', '0') === '1',
+            planLine: in_array($value('plan_line', 'period'), self::PLAN_LINES, true) ? $value('plan_line', 'period') : 'period',
         );
     }
 
@@ -84,7 +95,7 @@ final readonly class BillingSettings
     {
         return new self($this->enabled, $this->invoiceHotspot, $this->company, $numbering, $this->taxSetup, $this->taxConfig,
             $this->pricesIncludeTax, $this->defaultTermsDays, $this->logo, $this->decimals, $this->currencyCode, $this->invoiceTitle,
-            $this->receiptTitle);
+            $this->receiptTitle, $this->staticIpHoldDays, $this->periodLabel, $this->planLine, $this->installationAddressWhenDifferent);
     }
 
     /**
@@ -94,6 +105,14 @@ final readonly class BillingSettings
     public function invoiceTitle(): string
     {
         return $this->invoiceTitle !== '' ? $this->invoiceTitle : $this->tax()->invoiceTitle();
+    }
+
+    /**
+     * The label new invoices print next to their period. It is stored on each invoice, like the title.
+     */
+    public function periodLabel(): string
+    {
+        return $this->periodLabel !== '' ? $this->periodLabel : self::PERIOD_LABEL;
     }
 
     /**

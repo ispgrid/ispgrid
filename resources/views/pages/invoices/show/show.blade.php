@@ -55,7 +55,7 @@
                     <dt class="text-zinc-600 dark:text-zinc-400">{{ __('Place of supply') }}</dt><dd>{{ $this->printed['place_of_supply'] }}</dd>
                 @endif
                 @if ($this->printed['bill_period'])
-                    <dt class="text-zinc-600 dark:text-zinc-400">{{ __('Bill period') }}</dt><dd>{{ $this->printed['bill_period'] }}</dd>
+                    <dt class="text-zinc-600 dark:text-zinc-400">{{ $this->printed['period_label'] ?? __('Bill period') }}</dt><dd>{{ $this->printed['bill_period'] }}</dd>
                 @endif
             </dl>
         </div>

@@ -2049,5 +2049,12 @@
     "Use only {1} to {:count}: the rule has :count values.": "استخدم {1} إلى {:count} فقط: للقاعدة :count قيم.",
     "Put the password ({:number}) in this text, or the customer gets no password.": "ضع كلمة المرور ({:number}) في هذا النص، وإلا فلن يحصل العميل على كلمة المرور.",
     "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "لم يردّ WAHA أثناء الإرسال، لذا ربما تكون الرسالة قد أُرسلت. تحقّق من المحادثة قبل إعادة المحاولة.",
-    "PDF not attached: :reason": "لم يُرفق ملف PDF: :reason"
+    "PDF not attached: :reason": "لم يُرفق ملف PDF: :reason",
+    "Period label": "تسمية الفترة",
+    "Under the plan name": "أسفل اسم الباقة",
+    "Plan description": "وصف الباقة",
+    "A plan without a description in English letters prints the bill period.": "الباقة التي ليس لها وصف بأحرف إنجليزية تطبع فترة الفاتورة.",
+    "Printed next to the dates an invoice covers, e.g. Invoice period. New invoices only.": "يُطبع بجانب التواريخ التي تغطيها الفاتورة، مثل Invoice period. للفواتير الجديدة فقط.",
+    "Installation address only when different": "عنوان التركيب فقط عند اختلافه",
+    "Print the installation address only for customers billed at another address. New invoices only.": "اطبع عنوان التركيب فقط للعملاء الذين تُرسل فواتيرهم إلى عنوان آخر. للفواتير الجديدة فقط."
 }

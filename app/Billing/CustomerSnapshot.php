@@ -8,7 +8,8 @@ use App\Models\Address;
 
 /**
  * The customer as an invoice prints them, copied at issue: the billing name and address (the connection address
- * unless a separate one is set), the connection address, the tax number and the place of supply.
+ * unless a separate one is set), the connection address (none when Billing settings print it only when it differs and
+ * it does not), the tax number and the place of supply.
  */
 final class CustomerSnapshot
 {
@@ -28,7 +29,7 @@ final class CustomerSnapshot
             'account_number' => $account->account_number,
             'name' => $name,
             'billing_lines' => array_merge([$name], $billing),
-            'connectivity_lines' => $connection,
+            'connectivity_lines' => $settings->installationAddressWhenDifferent && $billing === $connection ? [] : $connection,
             'tax_number' => $taxNumber,
             'place_of_supply' => $place,
             'place_label' => $place === null ? null : GstStates::label($place),

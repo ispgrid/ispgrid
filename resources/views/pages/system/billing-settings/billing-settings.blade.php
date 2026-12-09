@@ -20,6 +20,11 @@
                     <x-ui.input wire:model="invoice_title" maxlength="20" :label="__('Invoice title')" :description="__('Empty: TAX INVOICE with India GST, INVOICE otherwise. New invoices only.')" />
                     <x-ui.input wire:model="receipt_title" maxlength="40" :label="__('Receipt title')" placeholder="PAYMENT RECEIPT" />
                 </div>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <x-ui.input wire:model="period_label" maxlength="20" :label="__('Period label')" placeholder="Bill period" :description="__('Printed next to the dates an invoice covers, e.g. Invoice period. New invoices only.')" />
+                    <x-ui.select wire:model="plan_line" :label="__('Under the plan name')" :options="$this->planLines" :description="__('A plan without a description in English letters prints the bill period.')" />
+                </div>
+                <x-ui.switch wire:model="installation_address_when_different" :label="__('Installation address only when different')" :description="__('Print the installation address only for customers billed at another address. New invoices only.')" />
             </x-ui.card>
 
             <x-ui.card class="grid grid-cols-1 content-start gap-5">

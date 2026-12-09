@@ -157,6 +157,24 @@ it('prints the invoice title from the settings on new invoices only', function (
         ->and(InvoiceView::for($new)['title'])->toBe('INVOICE-CUM-RECEIPT');
 });
 
+it('prints the title above the company', function () {
+    $html = view('pdf.invoice', ['invoice' => InvoiceView::for(invoiceFor($this->account))])->render();
+
+    expect(strpos($html, 'TAX INVOICE'))->toBeLessThan(strpos($html, 'Example ISP'));
+});
+
+it('prints the period label from the settings on new invoices only', function () {
+    $issue = fn (): Invoice => app(IssueInvoice::class)->handle($this->account, billingLines('500'), false, InvoiceKind::Recharge, now(), null,
+        Carbon::parse('2026-10-21 10:00'), Carbon::parse('2026-11-20 10:00'));
+    $old = $issue();
+    AppSetting::put('billing.period_label', 'Invoice period');
+    $new = $issue();
+
+    expect(view('pdf.invoice', ['invoice' => InvoiceView::for($old->fresh())])->render())->toContain('Bill period')
+        ->and(view('pdf.invoice', ['invoice' => InvoiceView::for($new->fresh())])->render())->toContain('Invoice period')->not->toContain('Bill period');
+    Livewire::test('pages::invoices.show', ['invoice' => $new->id])->assertSee('Invoice period');
+});
+
 it('keeps the tax setup title when the setting is empty', function () {
     turnInvoicingOn('GB', 'single', ['name' => 'VAT', 'rate' => '20']);
     AppSetting::put('billing.invoice_title', '');

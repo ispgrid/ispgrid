@@ -83,6 +83,21 @@ it('bills a separate billing name and address', function () {
         ->and($invoice->customer['connectivity_lines'][0])->toBe('12 Main Road');
 });
 
+it('prints the installation address only when it differs from the billing address, when the settings say so', function () {
+    AppSetting::put('billing.installation_address_when_different', '1');
+    $billing = Address::factory()->create(['line1' => 'Head Office', 'area' => null, 'city' => 'Lucknow', 'postal_code' => '226001', 'state' => 'Uttar Pradesh', 'country' => 'India']);
+    $same = Address::factory()->create(['line1' => '12 Main Road', 'area' => 'Civil Lines', 'city' => 'Prayagraj', 'postal_code' => '211001', 'state' => 'Uttar Pradesh', 'country' => 'India']);
+
+    $oneAddress = issue(customerInPrayagraj());
+    $sameAddress = issue(customerInPrayagraj(['username' => 'example2', 'billing_address_id' => $same->id]));
+    $otherAddress = issue(customerInPrayagraj(['username' => 'example3', 'billing_address_id' => $billing->id]));
+
+    expect($oneAddress->customer['connectivity_lines'])->toBe([])
+        ->and($oneAddress->customer['billing_lines'][1])->toBe('12 Main Road')
+        ->and($sameAddress->customer['connectivity_lines'])->toBe([])
+        ->and($otherAddress->customer['connectivity_lines'][0])->toBe('12 Main Road');
+});
+
 it('uses the place of supply only for customers with a GSTIN', function () {
     $withGstin = issue(customerInPrayagraj(['tax_id' => '07ABCDE1234F1Z5', 'place_of_supply' => '07']));
     $withoutGstin = issue(customerInPrayagraj(['username' => 'example2', 'place_of_supply' => '07']));

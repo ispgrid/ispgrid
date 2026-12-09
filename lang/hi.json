@@ -2049,5 +2049,12 @@
     "Use only {1} to {:count}: the rule has :count values.": "केवल {1} से {:count} तक लिखें: नियम में :count वैल्यू हैं।",
     "Put the password ({:number}) in this text, or the customer gets no password.": "इस टेक्स्ट में पासवर्ड ({:number}) डालें, वरना ग्राहक को पासवर्ड नहीं मिलेगा।",
     "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "भेजते समय WAHA ने जवाब नहीं दिया, इसलिए हो सकता है संदेश चला गया हो। दोबारा भेजने से पहले चैट देख लें।",
-    "PDF not attached: :reason": "PDF नहीं जुड़ा: :reason"
+    "PDF not attached: :reason": "PDF नहीं जुड़ा: :reason",
+    "Period label": "अवधि का लेबल",
+    "Under the plan name": "प्लान के नाम के नीचे",
+    "Plan description": "प्लान का विवरण",
+    "A plan without a description in English letters prints the bill period.": "जिस प्लान का विवरण अंग्रेज़ी अक्षरों में नहीं है, उस पर बिल अवधि छपती है।",
+    "Printed next to the dates an invoice covers, e.g. Invoice period. New invoices only.": "इनवॉइस की तारीखों के साथ छपता है, जैसे Invoice period. केवल नए इनवॉइस पर।",
+    "Installation address only when different": "इंस्टॉलेशन पता केवल अलग होने पर",
+    "Print the installation address only for customers billed at another address. New invoices only.": "इंस्टॉलेशन पता केवल उन ग्राहकों के लिए छापें जिनका बिलिंग पता अलग है। केवल नए इनवॉइस पर।"
 }

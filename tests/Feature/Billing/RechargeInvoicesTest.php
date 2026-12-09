@@ -183,6 +183,38 @@ it('bills from now when staff set an expiry before the old one', function () {
     expect(Invoice::query()->sole()->period_from->format('Y-m-d H:i'))->toBe('2026-10-21 10:00');
 });
 
+it('prints the plan description under the plan when the settings say so, keeping the bill period', function () {
+    turnInvoicingOn();
+    AppSetting::put('billing.plan_line', 'description');
+    $this->plan->update(['description' => 'Unlimited data, 30 Mbps']);
+
+    rechargeNow(Account::factory()->create(['expiry' => null]), $this->plan);
+
+    $invoice = Invoice::query()->sole();
+    expect($invoice->lines()->sole()->sub_description)->toBe('Unlimited data, 30 Mbps')
+        ->and($invoice->period_from)->not->toBeNull();
+});
+
+it('prints the bill period for a plan without a description the invoice can print', function (?string $description) {
+    turnInvoicingOn();
+    AppSetting::put('billing.plan_line', 'description');
+    $this->plan->update(['description' => $description]);
+
+    rechargeNow(Account::factory()->create(['expiry' => null]), $this->plan);
+
+    expect(Invoice::query()->sole()->lines()->sole()->sub_description)->toStartWith('Charges for period');
+})->with([null, 'असीमित डेटा']);
+
+it('cuts a long plan description to what an invoice line holds', function () {
+    turnInvoicingOn();
+    AppSetting::put('billing.plan_line', 'description');
+    $this->plan->update(['description' => str_repeat('a', 1000)]);
+
+    rechargeNow(Account::factory()->create(['expiry' => null]), $this->plan);
+
+    expect(mb_strlen((string) Invoice::query()->sole()->lines()->sole()->sub_description))->toBe(255);
+});
+
 it('describes a first-login validity instead of a bill period', function () {
     turnInvoicingOn();
     turnHotspotOn();

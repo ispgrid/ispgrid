@@ -2049,5 +2049,12 @@
     "Use only {1} to {:count}: the rule has :count values.": "Use apenas {1} a {:count}: a regra tem :count valores.",
     "Put the password ({:number}) in this text, or the customer gets no password.": "Coloque a senha ({:number}) neste texto, ou o cliente não recebe a senha.",
     "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "O WAHA não respondeu durante o envio, então a mensagem pode ter sido enviada. Confira a conversa antes de tentar de novo.",
-    "PDF not attached: :reason": "PDF não anexado: :reason"
+    "PDF not attached: :reason": "PDF não anexado: :reason",
+    "Period label": "Rótulo do período",
+    "Under the plan name": "Abaixo do nome do plano",
+    "Plan description": "Descrição do plano",
+    "A plan without a description in English letters prints the bill period.": "Um plano sem descrição em letras do inglês imprime o período de cobrança.",
+    "Printed next to the dates an invoice covers, e.g. Invoice period. New invoices only.": "Impresso ao lado das datas que a fatura cobre, por exemplo Invoice period. Só faturas novas.",
+    "Installation address only when different": "Endereço de instalação só quando for diferente",
+    "Print the installation address only for customers billed at another address. New invoices only.": "Imprimir o endereço de instalação só para clientes cobrados em outro endereço. Só faturas novas."
 }

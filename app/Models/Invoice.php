@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * later change to the customer, plan or settings never changes it. It is never edited, only cancelled.
  */
 #[Fillable(['number', 'series', 'sequence', 'account_id', 'customer_service_id', 'recharge_id', 'replaces_invoice_id', 'kind', 'status', 'title', 'issue_date', 'due_date',
-    'terms_days', 'period_from', 'period_to', 'validity_text', 'place_of_supply', 'tax_setup', 'item_code_label',
+    'terms_days', 'period_from', 'period_to', 'period_label', 'validity_text', 'place_of_supply', 'tax_setup', 'item_code_label',
     'company', 'customer', 'taxable_total', 'tax_total', 'round_off', 'total', 'paid_total', 'balance',
     'total_in_words', 'user_id', 'cancelled_at', 'cancelled_by', 'cancel_reason'])]
 class Invoice extends Model

@@ -2049,5 +2049,12 @@
     "Use only {1} to {:count}: the rule has :count values.": "Gunakan hanya {1} sampai {:count}: aturan ini punya :count nilai.",
     "Put the password ({:number}) in this text, or the customer gets no password.": "Masukkan kata sandi ({:number}) di teks ini, atau pelanggan tidak mendapat kata sandi.",
     "WAHA did not answer while sending, so the message may have gone out. Check the chat before you retry it.": "WAHA tidak menjawab saat mengirim, jadi pesan mungkin sudah terkirim. Periksa obrolan sebelum mencoba lagi.",
-    "PDF not attached: :reason": "PDF tidak dilampirkan: :reason"
+    "PDF not attached: :reason": "PDF tidak dilampirkan: :reason",
+    "Period label": "Label periode",
+    "Under the plan name": "Di bawah nama paket",
+    "Plan description": "Deskripsi paket",
+    "A plan without a description in English letters prints the bill period.": "Paket tanpa deskripsi dalam huruf Inggris mencetak periode tagihan.",
+    "Printed next to the dates an invoice covers, e.g. Invoice period. New invoices only.": "Dicetak di samping tanggal yang dicakup tagihan, mis. Invoice period. Hanya tagihan baru.",
+    "Installation address only when different": "Alamat pemasangan hanya jika berbeda",
+    "Print the installation address only for customers billed at another address. New invoices only.": "Cetak alamat pemasangan hanya untuk pelanggan yang ditagih di alamat lain. Hanya tagihan baru."
 }
