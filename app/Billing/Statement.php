@@ -6,12 +6,13 @@ use App\Enums\InvoiceStatus;
 use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Support\Currency;
 use Carbon\CarbonInterface;
 
 /**
- * A customer's account statement: invoices (not cancelled) as debits and payments (not removed) as credits, by
- * date, with the running balance owed. Dues are the balance of their open invoices.
+ * A customer's account statement: invoices (not cancelled) and refunds as debits and payments (not removed) as
+ * credits, by date, with the running balance owed. Dues are the balance of their open invoices.
  */
 final class Statement
 {
@@ -36,6 +37,17 @@ final class Statement
                 'date' => $payment->paid_at, 'order' => [1, $payment->id],
                 'text' => __('Payment for :number, :method', ['number' => $payment->invoice?->number, 'method' => $payment->method?->name]),
                 'debit' => null, 'credit' => (string) $payment->amount,
+            ];
+        }
+
+        $refunds = Refund::query()->where('account_id', $account->id)->with(['method', 'invoice'])
+            ->whereHas('invoice', fn ($query) => $query->where('status', '!=', InvoiceStatus::Cancelled))->get();
+
+        foreach ($refunds as $refund) {
+            $entries[] = [
+                'date' => $refund->refunded_at, 'order' => [2, $refund->id],
+                'text' => __('Refund for :number, :method', ['number' => $refund->invoice?->number, 'method' => $refund->method?->name]),
+                'debit' => (string) $refund->amount, 'credit' => null,
             ];
         }
 

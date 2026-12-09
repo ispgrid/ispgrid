@@ -153,7 +153,7 @@ it('refuses an override speed MikroTik would not read', function () {
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('terminates a customer: no plan, no auto renew, no waiting renewal', function () {
+it('terminates a customer: no plan, no auto renew, no waiting renewal, the expiry ends now', function () {
     $plan = Plan::factory()->create(['name' => 'Home 25']);
     $account = Account::factory()->create(['username' => 'alice', 'plan_id' => $plan->id, 'auto_renew' => true, 'expiry' => '2026-10-31 00:00:00']);
     $renewal = AdvanceRenewal::factory()->for($account)->create();
@@ -165,12 +165,12 @@ it('terminates a customer: no plan, no auto renew, no waiting renewal', function
         ->status_id->toBe(AccountStatus::Terminated)
         ->plan_id->toBeNull()
         ->auto_renew->toBeFalse()
-        ->expiry->format('Y-m-d H:i')->toBe('2026-10-31 00:00')
+        ->expiry->format('Y-m-d H:i')->toBe(now()->format('Y-m-d H:i'))
         ->and($renewal->fresh()->status)->toBe(AdvanceRenewalStatus::Cancelled)
         ->and(radiusRows('radcheck', 'alice')['Acct-Status-Id'])->toBe('4')
         ->and(DB::table('radusergroup')->where('username', 'alice')->exists())->toBeFalse()
         ->and($entry->attribute_changes->toArray())->toEqual([
-            'old' => ['status' => 'Active', 'plan' => 'Home 25'],
-            'attributes' => ['status' => 'Terminated', 'note' => 'Moved away'],
+            'old' => ['status' => 'Active', 'plan' => 'Home 25', 'expiry' => '2026-10-31 00:00'],
+            'attributes' => ['status' => 'Terminated', 'note' => 'Moved away', 'expiry' => now()->format('Y-m-d H:i')],
         ]);
 });

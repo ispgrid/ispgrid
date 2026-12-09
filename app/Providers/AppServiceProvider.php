@@ -186,13 +186,15 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Every box on the Roles screen is a gate (Admin passes them all), add-on boxes included even when an add-on
-     * registers them after this runs; plus staff and roles management, which stays with Admin.
+     * registers them after this runs; plus staff and roles management, which stays with Admin, and Correct recharge,
+     * which needs both Cancel recharges and Recharge customers.
      */
     protected function configureGates(): void
     {
         Gate::before(fn (User $user, string $ability): ?bool => app(Permissions::class)->has($ability) ? $user->hasAccess($ability) : null);
 
         Gate::define('manage-staff', fn (User $user): bool => $user->isAdmin());
+        Gate::define('correct-recharges', fn (User $user): bool => $user->can('cancel-recharges') && $user->can('recharge-customers'));
     }
 
     /**

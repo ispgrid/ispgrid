@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Plan;
 use App\Models\Recharge;
+use App\Models\Refund;
 use App\Models\User;
 use App\Support\Currency;
 use App\Support\Money;
@@ -21,8 +22,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * The dashboard's money cards, for staff with View sales. With invoicing on: money collected (today, this month by
  * method, last month), invoiced this month and last month, and dues, plus Hotspot sales when Hotspot recharges are not
- * invoiced. With it off: sales from the recharge amounts. Cancelled invoices, removed payments and Free customers
- * never count. Also the top plans of the month by sales.
+ * invoiced. With it off: sales from the recharge amounts. Collected is payments less refunds. Cancelled invoices,
+ * removed payments and Free customers never count. Also the top plans of the month by sales.
  */
 final class MoneyFigures
 {
@@ -59,11 +60,11 @@ final class MoneyFigures
         $dues = self::sum(self::invoices(), 'balance');
 
         $cards = [
-            self::card(__('Collected today'), $money->format(self::sum(self::payments($today))), null, null, 'money', 'green', 'banknotes',
+            self::card(__('Collected today'), $money->format(self::collected($today)), null, null, 'money', 'green', 'banknotes',
                 Trends::perDay(Payment::query(), 'paid_at', $week, 'SUM(amount)'), __('last 7 days')),
-            self::card(__('Collected this month'), $money->format(self::sum(self::payments($month))), null, self::byMethod($month, $money), 'money', 'green', 'banknotes',
+            self::card(__('Collected this month'), $money->format(self::collected($month)), null, self::byMethod($month, $money), 'money', 'green', 'banknotes',
                 Trends::running(Trends::perDay(Payment::query(), 'paid_at', $month, 'SUM(amount)')), __('this month')),
-            self::card(__('Collected last month'), $money->format(self::sum(self::payments($lastMonth, $month))), null, null, 'money', 'green', 'banknotes',
+            self::card(__('Collected last month'), $money->format(self::collected($lastMonth, $month)), null, null, 'money', 'green', 'banknotes',
                 Trends::perMonth(Payment::query(), 'paid_at', 6, 'SUM(amount)'), __('6 months')),
             self::card(__('Invoiced this month'), $money->format(self::sum(self::invoices()->where('issue_date', '>=', $month->toDateString()), 'total')), null, null,
                 'money', 'neutral', 'document-text', Trends::running(Trends::perDay(self::invoices(), 'issue_date', $month, 'SUM(total)')), __('this month')),
@@ -127,6 +128,22 @@ final class MoneyFigures
     }
 
     /**
+     * @return Builder<Refund>
+     */
+    private static function refunds(CarbonInterface $since, ?CarbonInterface $until = null): Builder
+    {
+        return Refund::query()->where('refunded_at', '>=', $since)->when($until, fn (Builder $query) => $query->where('refunded_at', '<', $until));
+    }
+
+    /**
+     * Money received in the period: payments less the refunds made in it.
+     */
+    private static function collected(CarbonInterface $since, ?CarbonInterface $until = null): string
+    {
+        return Decimal::round(Decimal::sub(self::sum(self::payments($since, $until)), self::sum(self::refunds($since, $until))), Currency::decimals());
+    }
+
+    /**
      * @return Builder<Invoice>
      */
     private static function invoices(): Builder
@@ -158,20 +175,22 @@ final class MoneyFigures
     }
 
     /**
-     * "Cash 618.00, UPI 590.00": this month's payments per method.
+     * "Cash 618.00, UPI 590.00": this month's payments less refunds per method.
      */
     private static function byMethod(CarbonInterface $since, Money $money): ?string
     {
         $names = PaymentMethod::query()->pluck('name', 'id');
-        $sums = self::payments($since)->groupBy('payment_method_id')->selectRaw('payment_method_id, SUM(amount) AS received')->toBase()->get()
-            ->mapWithKeys(fn (object $row): array => [(string) ($names[$row->payment_method_id] ?? '') => $money->format(Decimal::round((string) $row->received, Currency::decimals()))])
+        $received = self::payments($since)->groupBy('payment_method_id')->selectRaw('payment_method_id, SUM(amount) AS total')->toBase()->pluck('total', 'payment_method_id');
+        $refunded = self::refunds($since)->groupBy('payment_method_id')->selectRaw('payment_method_id, SUM(amount) AS total')->toBase()->pluck('total', 'payment_method_id');
+        $sums = $received->keys()->merge($refunded->keys())->unique()
+            ->mapWithKeys(fn (int|string $id): array => [(string) ($names[$id] ?? '') => $money->format(Decimal::round(Decimal::sub((string) ($received[$id] ?? '0'), (string) ($refunded[$id] ?? '0')), Currency::decimals()))])
             ->sortKeys();
 
         return $sums->isEmpty() ? null : $sums->map(fn (string $amount, string $method): string => "{$method} {$amount}")->implode(', ');
     }
 
     /**
-     * @param  Builder<Payment>|Builder<Invoice>|Builder<Recharge>  $query
+     * @param  Builder<Payment>|Builder<Refund>|Builder<Invoice>|Builder<Recharge>  $query
      */
     private static function sum(Builder $query, string $column = 'amount'): string
     {

@@ -84,7 +84,17 @@ final class ActivityTimeline
                 : __('Override speed set to :speed until :until.', ['speed' => self::text($new['speed'] ?? null) ?? '', 'until' => $date($new['until'])]),
             'own-speed-removed' => fn (): string => __('Override speed removed.'),
             'own-speed-ended' => fn (): string => __('Override speed ended.'),
-            'terminated' => fn (): string => __('Terminated.'),
+            'terminated' => fn (): string => match ($new['invoice_choice'] ?? null) {
+                'cancel' => __('Terminated. Invoice :number cancelled.', ['number' => self::text($new['invoice'] ?? null) ?? '']),
+                'days-used' => __('Terminated. Invoice :number replaced by :new for the days used, :amount.', [
+                    'number' => self::text($new['invoice'] ?? null) ?? '', 'new' => self::text($new['new_invoice'] ?? null) ?? '', 'amount' => $money($new['new_total'] ?? null),
+                ]),
+                default => __('Terminated.'),
+            },
+            'recharge-corrected' => fn (): string => __('Recharge corrected: :old to :new, expiry :expiry, :amount.', [
+                'old' => self::text($old['plan'] ?? null) ?? __('none'), 'new' => self::text($new['plan'] ?? null) ?? __('none'),
+                'expiry' => $date($new['expiry'] ?? null), 'amount' => $money($new['amount'] ?? null),
+            ]).(isset($new['refund']) ? ' '.__('Refunded :amount by :method.', ['amount' => $money($new['refund']), 'method' => self::text($new['refund_method'] ?? null) ?? '']) : ''),
             'invoice-issued' => fn (): string => isset($new['replaces'])
                 ? __('Invoice :number issued, :total, replacing :old.', ['number' => self::text($new['invoice'] ?? null) ?? '', 'total' => $money($new['total'] ?? null), 'old' => self::text($new['replaces']) ?? ''])
                 : __('Invoice :number issued, :total.', ['number' => self::text($new['invoice'] ?? null) ?? '', 'total' => $money($new['total'] ?? null)]),
@@ -123,7 +133,7 @@ final class ActivityTimeline
             'created', 'restored', 'payment-recorded' => 'green',
             'online-payment' => ($new['status'] ?? null) === 'paid' ? 'green' : 'amber',
             'status-changed' => in_array($new['status'] ?? null, [AccountStatus::Active->label(), 'Active'], true) ? 'green' : 'red',
-            'recharged', 'plan-changed', 'plan-switched', 'advance-booked', 'advance-started', 'advance-cancelled', 'advance-moved', 'auto-renewed', 'invoice-issued' => 'blue',
+            'recharged', 'plan-changed', 'plan-switched', 'advance-booked', 'advance-started', 'advance-cancelled', 'advance-moved', 'auto-renewed', 'invoice-issued', 'recharge-corrected' => 'blue',
             'terminated', 'expired', 'deleted', 'disconnect-failed', 'recharge-cancelled', 'auto-renew-skipped', 'payment-removed', 'invoice-cancelled' => 'red',
             'updated', 'expiry-changed', 'own-speed-set', 'own-speed-removed', 'own-speed-ended', 'password-changed', 'username-changed', 'billing-changed', 'payment-edited' => 'amber',
             default => 'grey',
@@ -138,7 +148,7 @@ final class ActivityTimeline
         return match ($event) {
             'created', 'advance-booked', 'imported', 'invoice-issued', 'payment-recorded' => 'plus',
             'restored', 'status-changed' => 'check',
-            'recharged', 'plan-changed', 'plan-switched', 'advance-started', 'auto-renewed', 'advance-moved' => 'arrow-path',
+            'recharged', 'plan-changed', 'plan-switched', 'advance-started', 'auto-renewed', 'advance-moved', 'recharge-corrected' => 'arrow-path',
             'expired', 'auto-renew-skipped', 'disconnect-failed' => 'exclamation-triangle',
             'terminated', 'deleted', 'advance-cancelled', 'payment-removed', 'invoice-cancelled', 'recharge-cancelled' => 'no-symbol',
             'updated', 'expiry-changed', 'own-speed-set', 'own-speed-removed', 'own-speed-ended', 'billing-changed', 'payment-edited' => 'adjustments-horizontal',

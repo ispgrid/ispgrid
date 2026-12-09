@@ -25,10 +25,11 @@ final class ReissueInvoice
 
     /**
      * @param  list<LineInput>  $lines
+     * @param  ?CarbonInterface  $periodTo  a new end for the bill period (Terminate charging the days used); null keeps it
      */
-    public function handle(int $invoiceId, array $lines, bool $roundOff, CarbonInterface $issueDate, string $reason): Invoice
+    public function handle(int $invoiceId, array $lines, bool $roundOff, CarbonInterface $issueDate, string $reason, ?CarbonInterface $periodTo = null): Invoice
     {
-        return DB::transaction(function () use ($invoiceId, $lines, $roundOff, $issueDate, $reason): Invoice {
+        return DB::transaction(function () use ($invoiceId, $lines, $roundOff, $issueDate, $reason, $periodTo): Invoice {
             $old = Invoice::query()->lockForUpdate()->findOrFail($invoiceId);
 
             if ($old->status === InvoiceStatus::Cancelled) {
@@ -40,7 +41,7 @@ final class ReissueInvoice
             }
 
             $new = $this->issue->handle($old->account, $lines, $roundOff, $old->kind, $issueDate, null, $old->period_from,
-                $old->period_to, $old->validity_text, $old->recharge_id, $old, $old->customer_service_id);
+                $periodTo ?? $old->period_to, $old->validity_text, $old->recharge_id, $old, $old->customer_service_id);
             $this->cancel->handle($old->id, $reason, $new->number);
 
             Recharge::query()->where('invoice_id', $old->id)->update(['invoice_id' => $new->id, 'amount' => $new->total]);

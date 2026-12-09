@@ -127,8 +127,8 @@ class Invoice extends Model
     }
 
     /**
-     * Works out what is paid and owed from the payments not removed, and the status from that. A cancelled
-     * invoice stays cancelled and owes nothing.
+     * Works out what is paid and owed from the payments not removed less the refunds, and the status from that. A
+     * cancelled invoice stays cancelled and owes nothing.
      */
     public function refreshStatus(): void
     {
@@ -138,7 +138,7 @@ class Invoice extends Model
             return;
         }
 
-        $paid = Decimal::round((string) $this->payments()->sum('amount'), Currency::decimals());
+        $paid = Decimal::round(Decimal::sub((string) $this->payments()->sum('amount'), (string) $this->refunds()->sum('amount')), Currency::decimals());
         $balance = Decimal::round(Decimal::sub((string) $this->total, $paid), Currency::decimals());
 
         $this->update([
@@ -160,5 +160,15 @@ class Invoice extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class)->orderBy('paid_at')->orderBy('id');
+    }
+
+    /**
+     * Money returned to the customer against it, oldest first.
+     *
+     * @return HasMany<Refund, $this>
+     */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class)->orderBy('refunded_at')->orderBy('id');
     }
 }

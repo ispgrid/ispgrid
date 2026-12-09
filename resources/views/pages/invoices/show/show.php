@@ -12,6 +12,7 @@ use App\Models\Account;
 use App\Models\AppSetting;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Support\Money;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
@@ -137,6 +138,29 @@ new #[Title('Invoice')] class extends Component
             ])->all();
     }
 
+    /**
+     * Money returned to the customer against this invoice.
+     *
+     * @return list<array{id: int, date: string, method: string, reference: string, amount: string, staff: string, note: ?string}>
+     */
+    #[Computed]
+    public function refunds(): array
+    {
+        $money = Money::fromSettings();
+        $format = AppSetting::valueOf('date_format', 'd/m/Y').' H:i';
+
+        return Refund::query()->where('invoice_id', $this->invoiceId)->with(['method', 'user'])->oldest('refunded_at')->oldest('id')->get()
+            ->map(fn (Refund $refund): array => [
+                'id' => $refund->id,
+                'date' => $refund->refunded_at->format($format),
+                'method' => (string) $refund->method?->name,
+                'reference' => (string) $refund->reference,
+                'amount' => $money->format((string) $refund->amount),
+                'staff' => $refund->user?->name ?? __('System'),
+                'note' => $refund->note,
+            ])->values()->all();
+    }
+
     protected function invoiceReissued(Invoice $invoice, string $message): void
     {
         $this->redirectRoute('invoices.show', $invoice->id, navigate: true);
@@ -144,7 +168,7 @@ new #[Title('Invoice')] class extends Component
 
     protected function invoiceChanged(string $dialog, string $message): void
     {
-        unset($this->invoice, $this->printed, $this->status, $this->can, $this->payments);
+        unset($this->invoice, $this->printed, $this->status, $this->can, $this->payments, $this->refunds);
         $this->dispatch('modal-close', name: $dialog);
         $this->toast($message);
     }

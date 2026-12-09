@@ -160,6 +160,35 @@
         </x-ui.card>
     @endif
 
+    @if ($this->refunds !== [])
+        <x-ui.card>
+            <x-ui.heading>{{ __('Refunds') }}</x-ui.heading>
+            <x-ui.table class="mt-4">
+                <x-slot:head>
+                    <x-ui.th>{{ __('Date') }}</x-ui.th>
+                    <x-ui.th>{{ __('Method') }}</x-ui.th>
+                    <x-ui.th>{{ __('Reference') }}</x-ui.th>
+                    <x-ui.th class="text-end">{{ __('Amount') }}</x-ui.th>
+                    <x-ui.th>{{ __('Staff') }}</x-ui.th>
+                </x-slot:head>
+                @foreach ($this->refunds as $refund)
+                    <tr wire:key="refund-{{ $refund['id'] }}">
+                        <x-ui.td class="tabular-nums whitespace-nowrap">{{ $refund['date'] }}</x-ui.td>
+                        <x-ui.td>{{ __('Refund, :method', ['method' => $refund['method']]) }}</x-ui.td>
+                        <x-ui.td class="break-words">{{ $refund['reference'] }}</x-ui.td>
+                        <x-ui.td class="text-end tabular-nums">-{{ $refund['amount'] }}</x-ui.td>
+                        <x-ui.td>
+                            {{ $refund['staff'] }}
+                            @if ($refund['note'])
+                                <span class="block text-xs">{{ $refund['note'] }}</span>
+                            @endif
+                        </x-ui.td>
+                    </tr>
+                @endforeach
+            </x-ui.table>
+        </x-ui.card>
+    @endif
+
     @if ($this->can['reissue'])
         @include('partials.invoice-form')
     @endif

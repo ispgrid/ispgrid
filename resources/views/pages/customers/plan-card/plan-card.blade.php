@@ -213,10 +213,18 @@
     @endif
 
     @if ($this->buttons['terminate'])
-        <x-ui.modal name="terminate" width="sm">
+        <x-ui.modal name="terminate" width="md">
             <form wire:submit="terminate" class="grid grid-cols-1 gap-5" novalidate>
                 <x-ui.heading size="lg">{{ __('Terminate') }}</x-ui.heading>
                 <x-ui.text>{{ __('Removes the plan and sets the customer to Terminated. They can no longer log in and are disconnected now. Auto renew and a waiting renewal are cancelled.') }}</x-ui.text>
+                @if ($this->terminateOffer['expiry'] !== null)
+                    <x-ui.alert variant="warning">{{ __('The plan ends now. Expiry: :expiry becomes now.', ['expiry' => $this->terminateOffer['expiry']]) }}</x-ui.alert>
+                @endif
+                @if ($this->terminateOffer['invoice'] !== null)
+                    <x-ui.select wire:model="terminate_invoice" :options="$this->terminateOffer['invoice']['choices']"
+                        :label="__('Unpaid invoice :number (:total)', ['number' => $this->terminateOffer['invoice']['number'], 'total' => $this->terminateOffer['invoice']['total']])"
+                        :description="$this->terminateOffer['invoice']['period'] === null ? __('Paid invoices are never changed.') : __('Bill period :period. Paid invoices are never changed.', ['period' => $this->terminateOffer['invoice']['period']])" />
+                @endif
                 <x-ui.textarea wire:model="terminate_note" :label="__('Comment')" :description="__('Why the customer is terminated. It is kept in the activity log.')" rows="2" maxlength="500" required />
                 <div class="flex justify-end gap-2">
                     <x-ui.button variant="secondary" x-on:click="$dispatch('modal-close', { name: 'terminate' })">{{ __('Cancel') }}</x-ui.button>
