@@ -1151,6 +1151,34 @@ selftest_decision() {
 
 #  ---- System helpers ----
 
+#  apt_busy: Ubuntu's automatic updates (apt-daily, unattended-upgrades) or another apt or dpkg run is under way.
+#  Both units are oneshot: while they run their state is "activating", which is-active --quiet counts as not active.
+apt_busy() {
+  local unit
+  for unit in apt-daily.service apt-daily-upgrade.service; do
+    case "$(systemctl is-active "$unit" 2>/dev/null)" in
+      active | activating | deactivating | reloading) return 0 ;;
+    esac
+  done
+  command -v fuser >/dev/null && fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock >/dev/null 2>&1
+}
+
+#  wait_for_apt [seconds]: waits while apt_busy, 30 minutes at most. The updates restart MariaDB and FreeRADIUS's
+#  libraries under the self-test, which then misses replies; a fresh VM starts them a few minutes after boot.
+wait_for_apt() {
+  local limit=${1:-1800} waited=0
+  apt_busy || return 0
+  progress_watch "" "" "Waiting for Ubuntu's automatic updates to finish (up to $((limit / 60)) minutes)"
+  while apt_busy; do
+    if (( waited >= limit )); then
+      warn "Ubuntu's automatic updates are still running after $((limit / 60)) minutes; the self-test runs anyway."
+      return 0
+    fi
+    sleep 10
+    waited=$((waited + 10))
+  done
+}
+
 random_secret() {
   local secret
   secret=$(openssl rand -base64 96 | tr -dc 'A-Za-z0-9')
