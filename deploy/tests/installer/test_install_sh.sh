@@ -211,6 +211,19 @@ check "no fixture rows: run" "$(selftest_decision 0 '')" run
 check "rows, no marker: skip" "$(selftest_decision 3 '')" skip
 check "rows left by an interrupted run: run" "$(selftest_decision 3 1)" run
 
+#  Self-test: Ubuntu's automatic updates restart services under it, so it waits for them (but not forever)
+#  systemctl is-active prints the state; a oneshot unit such as apt-daily-upgrade is "activating" while it runs
+unit_state() { if [[ $2 == "$1" ]]; then echo activating; else echo inactive; fi; }
+check "apt-daily-upgrade running: busy" "$(systemctl() { unit_state apt-daily-upgrade.service "$2"; return 3; }; fuser() { return 1; }; yes_no apt_busy)" yes
+check "apt-daily running: busy" "$(systemctl() { unit_state apt-daily.service "$2"; return 3; }; fuser() { return 1; }; yes_no apt_busy)" yes
+check "dpkg lock held: busy" "$(systemctl() { echo inactive; return 3; }; fuser() { return 0; }; yes_no apt_busy)" yes
+check "nothing running: free" "$(systemctl() { echo inactive; return 3; }; fuser() { return 1; }; yes_no apt_busy)" no
+check "updates not running: no wait" "$(apt_busy() { return 1; }; wait_for_apt 1800 3>&1)" ""
+waited=$(busy=3; apt_busy() { (( busy-- > 0 )); }; sleep() { :; }; wait_for_apt 1800 3>&1)
+check "updates running: waits, then goes on" "$(grep -c 'Waiting for' <<<"$waited") $(grep -c WARNING <<<"$waited")" "1 0"
+waited=$(apt_busy() { return 0; }; sleep() { :; }; wait_for_apt 30 3>&1)
+check "updates still running at the limit: warns and goes on" "$(grep -c 'still running after' <<<"$waited")" 1
+
 #  die: after the start, the same notes as a failed step (maintenance, backup, run again); once, not in subshells
 mkdir -p "$tmp/storage/framework" && touch "$tmp/storage/framework/down"
 notes=$(ISPGRID_RUN_BACKUP=/b.sql.gz REPORT_FAILURES=1 bash -c 'source "$1"; ISPGRID_HOME=$2; die "boom"' _ "$here/../../install.sh" "$tmp" 2>&1 3>&1)

@@ -1,6 +1,8 @@
 # shellcheck shell=bash
 #  Step 11: the FreeRADIUS self-test (172 cases) against this server's database, then its test rows are removed.
 #  A run that fails is repeated once: a single case can miss its reply right after a burst of test requests.
+#  It first waits for Ubuntu's automatic updates (wait_for_apt): on a fresh VM they start minutes after boot and
+#  restart services under the test.
 #  Its fixtures are users t_*, plan groups t_plan* and IPoE IPs 10.99.0.x, and it deletes such rows first: when the
 #  database already has them and no interrupted self-test left them, they are real, and the self-test is skipped.
 step "Self-test"
@@ -28,6 +30,7 @@ if [[ "$(selftest_decision "$fixture_rows" "$marker_left")" == skip ]]; then
   SELFTEST_RESULT="skipped (the database has rows named like its test data)"
   return 0
 fi
+wait_for_apt
 touch "$selftest_marker"
 progress_watch "$selftest_log" "$SELFTEST_CASES" "Running $SELFTEST_CASES RADIUS checks against this server (about 3 minutes)"
 selftest_passed=""
