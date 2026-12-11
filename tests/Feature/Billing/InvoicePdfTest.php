@@ -220,3 +220,30 @@ it('puts the logo on the right and the title in its own centred row', function (
 
     expect($html)->toMatch('/<td class="center title-row"[^>]*>\s*<div class="title">TAX INVOICE<\/div>/');
 });
+
+it('prints the customer mobile and email only when the settings say so, on new invoices only', function () {
+    $this->account->update(['mobile' => '9876543210', 'email' => 'alice@example.com']);
+    $old = invoiceFor($this->account);
+    AppSetting::put('billing.print_customer_mobile', '1');
+    $mobileOnly = invoiceFor($this->account);
+    AppSetting::put('billing.print_customer_email', '1');
+    $both = invoiceFor($this->account);
+
+    $html = fn (Invoice $invoice): string => view('pdf.invoice', ['invoice' => InvoiceView::for($invoice->fresh())])->render();
+
+    expect($html($old))->not->toContain('9876543210')->not->toContain('alice@example.com')
+        ->and($html($mobileOnly))->toContain('Mobile: 9876543210')->not->toContain('alice@example.com')
+        ->and($html($both))->toContain('Mobile: 9876543210')->toContain('Email: alice@example.com');
+    Livewire::test('pages::invoices.show', ['invoice' => $both->id])->assertSee('9876543210')->assertSee('alice@example.com');
+    Livewire::test('pages::invoices.show', ['invoice' => $old->id])->assertDontSee('9876543210');
+});
+
+it('prints no mobile or email line for a customer without them', function () {
+    AppSetting::put('billing.print_customer_mobile', '1');
+    AppSetting::put('billing.print_customer_email', '1');
+    $this->account->update(['mobile' => null, 'email' => null]);
+
+    $html = view('pdf.invoice', ['invoice' => InvoiceView::for(invoiceFor($this->account)->fresh())])->render();
+
+    expect($html)->not->toContain('Mobile:')->not->toContain('Email:');
+});

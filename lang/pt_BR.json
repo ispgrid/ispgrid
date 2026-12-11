@@ -2103,5 +2103,8 @@
     "Tick that you have returned the money to the customer.": "Marque que você devolveu o dinheiro ao cliente.",
     "Unpaid invoice :number (:total)": "Fatura em aberto :number (:total)",
     "no plan": "sem plano",
-    "recharge corrected": "recarga corrigida"
+    "recharge corrected": "recarga corrigida",
+    "Print the customer's mobile number": "Imprimir o celular do cliente",
+    "Print the customer's email": "Imprimir o e-mail do cliente",
+    "Under Bill to. New invoices only.": "Abaixo de Cobrar de. Somente faturas novas."
 }

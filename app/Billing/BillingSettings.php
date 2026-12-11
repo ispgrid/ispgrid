@@ -41,6 +41,8 @@ final readonly class BillingSettings
         public string $periodLabel = '', // empty: Bill period
         public string $planLine = 'period',
         public bool $installationAddressWhenDifferent = false, // print the installation address only when billing elsewhere
+        public bool $printCustomerMobile = false,
+        public bool $printCustomerEmail = false,
     ) {}
 
     public static function current(): self
@@ -85,6 +87,8 @@ final readonly class BillingSettings
             periodLabel: trim($value('period_label', '')),
             installationAddressWhenDifferent: $value('installation_address_when_different', '0') === '1',
             planLine: in_array($value('plan_line', 'period'), self::PLAN_LINES, true) ? $value('plan_line', 'period') : 'period',
+            printCustomerMobile: $value('print_customer_mobile', '0') === '1',
+            printCustomerEmail: $value('print_customer_email', '0') === '1',
         );
     }
 
@@ -95,7 +99,8 @@ final readonly class BillingSettings
     {
         return new self($this->enabled, $this->invoiceHotspot, $this->company, $numbering, $this->taxSetup, $this->taxConfig,
             $this->pricesIncludeTax, $this->defaultTermsDays, $this->logo, $this->decimals, $this->currencyCode, $this->invoiceTitle,
-            $this->receiptTitle, $this->staticIpHoldDays, $this->periodLabel, $this->planLine, $this->installationAddressWhenDifferent);
+            $this->receiptTitle, $this->staticIpHoldDays, $this->periodLabel, $this->planLine, $this->installationAddressWhenDifferent,
+            $this->printCustomerMobile, $this->printCustomerEmail);
     }
 
     /**
