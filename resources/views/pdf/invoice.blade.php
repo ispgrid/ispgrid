@@ -103,6 +103,12 @@
                 @foreach ($invoice['customer']['billing_lines'] as $line)
                     <div @class(['bold' => $loop->first])>{{ $line }}</div>
                 @endforeach
+                @if ($invoice['customer']['mobile'])
+                    <div>Mobile: {{ $invoice['customer']['mobile'] }}</div>
+                @endif
+                @if ($invoice['customer']['email'])
+                    <div>Email: {{ $invoice['customer']['email'] }}</div>
+                @endif
                 @if ($invoice['customer']['tax_number'])
                     <div>{{ $invoice['customer']['tax_label'] }}: {{ $invoice['customer']['tax_number'] }}</div>
                 @endif

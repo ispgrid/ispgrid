@@ -66,6 +66,12 @@
                 @foreach ($this->printed['customer']['billing_lines'] as $line)
                     <p @class(['font-semibold' => $loop->first])>{{ $line }}</p>
                 @endforeach
+                @if ($this->printed['customer']['mobile'])
+                    <p>{{ __('Mobile') }}: {{ $this->printed['customer']['mobile'] }}</p>
+                @endif
+                @if ($this->printed['customer']['email'])
+                    <p>{{ __('Email') }}: {{ $this->printed['customer']['email'] }}</p>
+                @endif
                 @if ($this->printed['customer']['tax_number'])
                     <p>{{ $this->printed['customer']['tax_label'] }}: {{ $this->printed['customer']['tax_number'] }}</p>
                 @endif

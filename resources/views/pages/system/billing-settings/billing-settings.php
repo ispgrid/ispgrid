@@ -94,6 +94,10 @@ new #[Title('Billing')] class extends Component
 
     public bool $installation_address_when_different = false;
 
+    public bool $print_customer_mobile = false;
+
+    public bool $print_customer_email = false;
+
     /** @var TemporaryUploadedFile|null */
     public $logo = null;
 
@@ -157,6 +161,8 @@ new #[Title('Billing')] class extends Component
         $this->period_label = $settings->periodLabel;
         $this->plan_line = $settings->planLine;
         $this->installation_address_when_different = $settings->installationAddressWhenDifferent;
+        $this->print_customer_mobile = $settings->printCustomerMobile;
+        $this->print_customer_email = $settings->printCustomerEmail;
         $this->numbering_format = $settings->numbering->format;
         $this->number_digits = (string) $settings->numbering->digits;
         $this->restart_yearly = $settings->numbering->restartYearly;
@@ -262,6 +268,8 @@ new #[Title('Billing')] class extends Component
             'period_label' => ['nullable', 'string', 'max:20', $this->printable(...)],
             'plan_line' => ['required', Rule::in(BillingSettings::PLAN_LINES)],
             'installation_address_when_different' => ['boolean'],
+            'print_customer_mobile' => ['boolean'],
+            'print_customer_email' => ['boolean'],
             'logo' => ['nullable', 'file', 'mimetypes:image/png,image/jpeg', 'max:200'],
             'numbering_format' => ['required', 'string', 'max:40', 'regex:/\{N\}/', 'regex:/^[A-Za-z0-9{}\/\-_.]+$/',
                 function (string $attribute, mixed $value, Closure $fail): void {
@@ -590,6 +598,8 @@ new #[Title('Billing')] class extends Component
             'period_label' => trim($this->period_label),
             'plan_line' => $this->plan_line,
             'installation_address_when_different' => $this->installation_address_when_different ? '1' : '0',
+            'print_customer_mobile' => $this->print_customer_mobile ? '1' : '0',
+            'print_customer_email' => $this->print_customer_email ? '1' : '0',
             'invoice_hotspot' => $this->invoice_hotspot ? '1' : '0',
             'company' => (string) json_encode($company->toArray(), JSON_UNESCAPED_UNICODE),
             'numbering_format' => $this->numbering_format,

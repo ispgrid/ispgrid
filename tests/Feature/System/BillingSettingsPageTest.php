@@ -359,16 +359,22 @@ it('saves the period label and what the plan line prints', function () {
         ->assertSet('period_label', '')
         ->assertSet('plan_line', 'period')
         ->assertSet('installation_address_when_different', false)
+        ->assertSet('print_customer_mobile', false)
+        ->assertSet('print_customer_email', false)
         ->set('period_label', 'Invoice period')
         ->set('plan_line', 'description')
         ->set('installation_address_when_different', true)
+        ->set('print_customer_mobile', true)
+        ->set('print_customer_email', true)
         ->call('save')
         ->assertHasNoErrors();
 
     $settings = BillingSettings::current();
     expect($settings->periodLabel)->toBe('Invoice period')
         ->and($settings->planLine)->toBe('description')
-        ->and($settings->installationAddressWhenDifferent)->toBeTrue();
+        ->and($settings->installationAddressWhenDifferent)->toBeTrue()
+        ->and($settings->printCustomerMobile)->toBeTrue()
+        ->and($settings->printCustomerEmail)->toBeTrue();
 });
 
 it('refuses a period label the PDF cannot print and an unknown plan line', function () {
