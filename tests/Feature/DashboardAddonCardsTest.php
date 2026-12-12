@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\DashboardLayout;
 use App\Enums\Permission;
+use App\Models\AppSetting;
 use App\Models\User;
 use App\Support\Addons\DashboardCards;
 use Illuminate\Support\Carbon;
@@ -8,6 +10,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-10-10 12:00:00'));
+    AppSetting::put(DashboardLayout::SETTING, 'classic');
     $this->actingAs(staffHolding(...Permission::cases()));
 });
 

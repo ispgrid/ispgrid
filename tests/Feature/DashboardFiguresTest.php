@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\AccountStatus;
+use App\Enums\DashboardLayout;
 use App\Enums\Permission;
 use App\Models\Account;
 use App\Models\AdvanceRenewal;
+use App\Models\AppSetting;
 use App\Models\Ip;
 use App\Models\Plan;
 use App\Models\Radacct;
@@ -16,6 +18,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-10-10 12:00:00'));
+    AppSetting::put(DashboardLayout::SETTING, 'classic');
     $this->actingAs(User::factory()->create());
 });
 

@@ -4,6 +4,7 @@ use App\Actions\Billing\CancelInvoice;
 use App\Actions\Billing\IssueInvoice;
 use App\Actions\Billing\RemovePayment;
 use App\Billing\PaymentInput;
+use App\Enums\DashboardLayout;
 use App\Enums\InvoiceKind;
 use App\Enums\Permission;
 use App\Models\Account;
@@ -20,6 +21,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-10-21 10:00:00'));
+    AppSetting::put(DashboardLayout::SETTING, 'classic');
     $this->boss = staffHolding(...Permission::cases());
     $this->actingAs($this->boss);
 });
@@ -100,11 +102,11 @@ it('lists the top 5 plans by sales this month, with their recharges', function (
     $plans['Gold']->delete();
 
     expect(MoneyFigures::topPlans($this->boss))->toBe([
-        ['plan' => 'Gold', 'recharges' => 2, 'amount' => '1,000.00'],
-        ['plan' => 'Fibre 200', 'recharges' => 1, 'amount' => '800.00'],
-        ['plan' => 'Silver', 'recharges' => 1, 'amount' => '300.00'],
-        ['plan' => 'Gold Plus', 'recharges' => 1, 'amount' => '200.00'],
-        ['plan' => 'Basic', 'recharges' => 1, 'amount' => '100.00'],
+        ['plan' => 'Gold', 'recharges' => 2, 'amount' => '1,000.00', 'value' => 1000.0],
+        ['plan' => 'Fibre 200', 'recharges' => 1, 'amount' => '800.00', 'value' => 800.0],
+        ['plan' => 'Silver', 'recharges' => 1, 'amount' => '300.00', 'value' => 300.0],
+        ['plan' => 'Gold Plus', 'recharges' => 1, 'amount' => '200.00', 'value' => 200.0],
+        ['plan' => 'Basic', 'recharges' => 1, 'amount' => '100.00', 'value' => 100.0],
     ])->and(MoneyFigures::topPlans(staffHolding(Permission::ViewCustomers)))->toBe([]);
 
     Livewire::test('pages::dashboard')->assertSee(__('Sales per plan, this month'))->assertSee('Fibre 200');

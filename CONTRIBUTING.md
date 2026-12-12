@@ -158,7 +158,8 @@ is a full example.
   with the `App\Payments\PaymentGateways` registry), the registries `App\Support\Permissions`,
   `App\Support\Navigation\Navigation`, `App\Support\SessionKeepers` and those in `App\Support\Addons`
   (`AddonSettings`, `CustomerFormTabs`, `CustomerTabs`, `CustomerCards`, and since core 0.1.30 `SelfcareSections`,
-  `DashboardCards` and `CustomerColumns`), `App\Support\Addons\PrivateFile`, `AppSetting::valueOf()` and
+  `DashboardCards` and `CustomerColumns`, and since core 0.1.37 `DashboardAttention` and `DashboardPanels`),
+  `App\Support\Addons\PrivateFile`, `AppSetting::valueOf()` and
   `AppSetting::put()`, `ActivityFormatter::addEventLabel()`, the Livewire concerns `AuthorizesEveryRequest` and
   `ShowsToasts`, the `x-ui.*` Blade components, and core actions such as `RechargeAccount`. Everything else in core
   is internal and may change in any release. Since core 0.1.4 `RechargeAccount::handle()` takes two optional
@@ -217,6 +218,19 @@ is a full example.
   and value are required; tone is neutral, green, amber or red, and a warning tone in Needs attention turns its heading
   red), or null to leave it out, for example without your permission. It runs on every dashboard load: read your own
   database, never a remote server. A card that throws is left out and reported.
+- **Items in Needs attention (core 0.1.37):** `app(DashboardAttention::class)->register('pkg', fn (User $user):
+  array => [...], 50)`. The closure returns a list of items, `['title' => ..., 'value' => 3, 'detail' => ..., 'href' =>
+  ..., 'tone' => 'red', 'icon' => 'signal']` (only title and value are required; tone is amber or red, amber when
+  left out), or an empty list when nothing needs attention or the staff member may not see it. An item whose value is
+  0 is left out. Every layout lists them with core's own warnings, red first. Same rules as a card: your own
+  database only, and a closure that throws is left out and reported. A card in the `attention` group with an amber
+  or red tone also joins that list, so use one or the other for the same thing.
+- **A panel on the dashboard (core 0.1.37):** `app(DashboardPanels::class)->register('pkg::dashboard-panel', fn (User
+  $user): bool => ..., 50, wide: false)`. A Livewire component shown below the layout's own panels in every layout,
+  half the width on large screens unless `wide`. Core passes it nothing: take the staff member from
+  `auth()->user()`, `use AuthorizesEveryRequest` and check your permission again. It loads with the dashboard, so keep
+  it quick (your own database; use `#[Lazy]` for anything slower). A `$visible` closure that throws leaves the panel
+  out and is reported.
 - **A column on the customers list (core 0.1.30):** `app(CustomerColumns::class)->register('pkg-thing', fn () =>
   __('Thing'), fn (User $user): bool => ..., fn (Collection $accounts): array => ..., 50)`. The last closure gets the
   page's customers at once (at most 50) and returns a cell per account id: a string, or `['text' => ..., 'color' =>

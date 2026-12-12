@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\PruneRadiusLogs;
+use App\Enums\DashboardLayout;
 use App\Enums\IpRangeKind;
 use App\Http\Middleware\SetLocale;
 use App\Jobs\NumberAccounts;
@@ -55,6 +56,7 @@ new #[Title('App settings')] class extends Component
         'account_id_start' => AccountNumbers::START,
         'password_pattern' => PasswordPattern::SETTING,
         'phone_digits_min' => PhoneLength::MIN_SETTING,
+        'dashboard_layout' => DashboardLayout::SETTING,
     ];
 
     public string $date_format = '';
@@ -84,6 +86,8 @@ new #[Title('App settings')] class extends Component
     public string $notice_message = '';
 
     public string $locale = '';
+
+    public string $dashboard_layout = '';
 
     public string $login_log_days = '';
 
@@ -122,6 +126,9 @@ new #[Title('App settings')] class extends Component
         // Installs from before languages have no row until the next upgrade seeds it: they run in English.
         $this->locale = $this->locale !== '' ? $this->locale : config('app.fallback_locale');
 
+        // No row until someone picks one: the dashboard opens on the default layout.
+        $this->dashboard_layout = DashboardLayout::default()->value;
+
         // Installs from before the cleanup job have no row until the next upgrade seeds it: the job keeps 90 days.
         $this->login_log_days = $this->login_log_days !== '' ? $this->login_log_days : (string) PruneRadiusLogs::DEFAULT_LOGIN_LOG_DAYS;
 
@@ -157,6 +164,7 @@ new #[Title('App settings')] class extends Component
             'notice_phone' => ['nullable', 'string', 'max:30'],
             'notice_message' => ['required', 'string', 'max:500'],
             'locale' => ['required', Rule::in(array_keys(config('app.locales')))],
+            'dashboard_layout' => ['required', Rule::in(array_column(DashboardLayout::cases(), 'value'))],
             'login_log_days' => ['required', 'integer', 'between:7,3650'],
             'session_history_days' => ['required', 'integer', 'between:31,3650'],
             'hotspot_enabled' => ['boolean'],
@@ -321,6 +329,15 @@ new #[Title('App settings')] class extends Component
     public function languages(): array
     {
         return config('app.locales');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    #[Computed]
+    public function dashboardLayouts(): array
+    {
+        return collect(DashboardLayout::cases())->mapWithKeys(fn (DashboardLayout $layout): array => [$layout->value => $layout->label()])->all();
     }
 
     /**
