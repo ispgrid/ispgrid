@@ -234,7 +234,7 @@
             <x-ui.card class="grid grid-cols-1 gap-5">
                 <div>
                     <x-ui.heading>{{ __('UPI') }}</x-ui.heading>
-                    <x-ui.text muted class="mt-1">{{ __('Customers pay to this UPI ID and send a screenshot. Online gateways (Paytm, PhonePe, Razorpay, Cashfree, PayU, Easebuzz) are in Online payments.') }}</x-ui.text>
+                    <x-ui.text muted class="mt-1">{{ __('Customers pay to this UPI ID and send a screenshot. Online gateways (Paytm, PhonePe, Razorpay, Cashfree, PayU, CCAvenue, Easebuzz) are in Online payments.') }}</x-ui.text>
                 </div>
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-ui.input wire:model="upi_id" maxlength="60" :label="__('UPI ID')" placeholder="linkio@okhdfcbank" />

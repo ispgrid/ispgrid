@@ -35,6 +35,7 @@ use App\Notifications\Triggers\SelfcareLogin;
 use App\Notifications\Triggers\ServiceExpired;
 use App\Notifications\Triggers\ServiceExpiresSoon;
 use App\Payments\Cashfree\CashfreeGateway;
+use App\Payments\Ccavenue\CcavenueGateway;
 use App\Payments\Easebuzz\EasebuzzGateway;
 use App\Payments\PaymentGateways;
 use App\Payments\PayPal\PayPalGateway;
@@ -103,6 +104,7 @@ class AppServiceProvider extends ServiceProvider
             $gateways->register(RazorpayGateway::class);
             $gateways->register(CashfreeGateway::class);
             $gateways->register(PayuGateway::class);
+            $gateways->register(CcavenueGateway::class);
             $gateways->register(EasebuzzGateway::class);
             $gateways->register(StripeGateway::class);
             $gateways->register(PayPalGateway::class);
