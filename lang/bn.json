@@ -1844,7 +1844,6 @@
     "Leave empty if you are not registered for GST.": "GST-তে রেজিস্টার না থাকলে খালি রাখুন।",
     "PIN code": "PIN কোড",
     "Make invoices for recharges": "রিচার্জের ইনভয়েস তৈরি করুন",
-    "Customers pay to this UPI ID and send a screenshot. Online gateways (Paytm, PhonePe, Razorpay, Cashfree, PayU, Easebuzz) are in Online payments.": "গ্রাহকরা এই UPI ID-তে টাকা পাঠিয়ে স্ক্রিনশট দেন। অনলাইন গেটওয়ে (Paytm, PhonePe, Razorpay, Cashfree, PayU, Easebuzz) অনলাইন পেমেন্টে আছে।",
     "Licence records": "লাইসেন্সের রেকর্ড",
     "The DoT licence asks ISPs to keep IPDR records and customer documents. Check the period your licence states.": "DoT লাইসেন্স অনুযায়ী ISP-দের IPDR রেকর্ড ও গ্রাহকের ডকুমেন্ট রাখতে হয়। আপনার লাইসেন্সে লেখা সময়কাল দেখে নিন।",
     "Keep session history for 2 years (730 days)": "সেশনের ইতিহাস 2 বছর (730 দিন) রাখুন",
@@ -2106,5 +2105,14 @@
     "recharge corrected": "রিচার্জ সংশোধিত",
     "Print the customer's mobile number": "গ্রাহকের মোবাইল নম্বর ছাপুন",
     "Print the customer's email": "গ্রাহকের ইমেল ছাপুন",
-    "Under Bill to. New invoices only.": "বিল প্রাপকের নিচে। শুধু নতুন ইনভয়েস।"
+    "Under Bill to. New invoices only.": "বিল প্রাপকের নিচে। শুধু নতুন ইনভয়েস।",
+    "Test uses the CCAvenue test server.": "টেস্ট CCAvenue টেস্ট সার্ভার ব্যবহার করে।",
+    "Merchant ID": "মার্চেন্ট ID",
+    "Access code": "অ্যাক্সেস কোড",
+    "Working key": "ওয়ার্কিং কী",
+    "From Settings, then API Keys in CCAvenue, for the URL of this panel. Register the panel's address there first.": "CCAvenue-এ Settings, তারপর API Keys থেকে, এই প্যানেলের URL-এর জন্য। আগে সেখানে প্যানেলের ঠিকানা রেজিস্টার করুন।",
+    "The working key shown for the same URL. It encrypts the payment and opens the answers.": "একই URL-এর জন্য দেখানো ওয়ার্কিং কী। এটি পেমেন্ট এনক্রিপ্ট করে এবং উত্তর খোলে।",
+    "CCAvenue payment address": "CCAvenue পেমেন্টের ঠিকানা",
+    "CCAvenue status address": "CCAvenue স্ট্যাটাস যাচাইয়ের ঠিকানা",
+    "Customers pay to this UPI ID and send a screenshot. Online gateways (Paytm, PhonePe, Razorpay, Cashfree, PayU, CCAvenue, Easebuzz) are in Online payments.": "গ্রাহকরা এই UPI ID-তে টাকা পাঠিয়ে স্ক্রিনশট দেন। অনলাইন গেটওয়ে (Paytm, PhonePe, Razorpay, Cashfree, PayU, CCAvenue, Easebuzz) অনলাইন পেমেন্টে আছে।"
 }

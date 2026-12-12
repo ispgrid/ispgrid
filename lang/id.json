@@ -1844,7 +1844,6 @@
     "Leave empty if you are not registered for GST.": "Kosongkan jika Anda tidak terdaftar GST.",
     "PIN code": "Kode PIN",
     "Make invoices for recharges": "Buat tagihan untuk isi ulang",
-    "Customers pay to this UPI ID and send a screenshot. Online gateways (Paytm, PhonePe, Razorpay, Cashfree, PayU, Easebuzz) are in Online payments.": "Pelanggan membayar ke ID UPI ini dan mengirim bukti. Gateway online (Paytm, PhonePe, Razorpay, Cashfree, PayU, Easebuzz) ada di Pembayaran online.",
     "Licence records": "Catatan lisensi",
     "The DoT licence asks ISPs to keep IPDR records and customer documents. Check the period your licence states.": "Lisensi DoT meminta ISP menyimpan catatan IPDR dan dokumen pelanggan. Periksa jangka waktu yang disebut lisensi Anda.",
     "Keep session history for 2 years (730 days)": "Simpan riwayat sesi selama 2 tahun (730 hari)",
@@ -2106,5 +2105,14 @@
     "recharge corrected": "isi ulang dikoreksi",
     "Print the customer's mobile number": "Cetak nomor ponsel pelanggan",
     "Print the customer's email": "Cetak email pelanggan",
-    "Under Bill to. New invoices only.": "Di bawah Tagihan kepada. Hanya faktur baru."
+    "Under Bill to. New invoices only.": "Di bawah Tagihan kepada. Hanya faktur baru.",
+    "Test uses the CCAvenue test server.": "Uji memakai server uji CCAvenue.",
+    "Merchant ID": "ID merchant",
+    "Access code": "Kode akses",
+    "Working key": "Working key",
+    "From Settings, then API Keys in CCAvenue, for the URL of this panel. Register the panel's address there first.": "Dari Settings, lalu API Keys di CCAvenue, untuk URL panel ini. Daftarkan dulu alamat panel di sana.",
+    "The working key shown for the same URL. It encrypts the payment and opens the answers.": "Working key yang tampil untuk URL yang sama. Kunci ini mengenkripsi pembayaran dan membuka jawabannya.",
+    "CCAvenue payment address": "Alamat pembayaran CCAvenue",
+    "CCAvenue status address": "Alamat status CCAvenue",
+    "Customers pay to this UPI ID and send a screenshot. Online gateways (Paytm, PhonePe, Razorpay, Cashfree, PayU, CCAvenue, Easebuzz) are in Online payments.": "Pelanggan membayar ke ID UPI ini dan mengirim bukti. Gateway online (Paytm, PhonePe, Razorpay, Cashfree, PayU, CCAvenue, Easebuzz) ada di Pembayaran online."
 }
