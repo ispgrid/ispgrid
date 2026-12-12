@@ -50,7 +50,9 @@ use App\Support\Addons\CustomerCards;
 use App\Support\Addons\CustomerColumns;
 use App\Support\Addons\CustomerFormTabs;
 use App\Support\Addons\CustomerTabs;
+use App\Support\Addons\DashboardAttention;
 use App\Support\Addons\DashboardCards;
+use App\Support\Addons\DashboardPanels;
 use App\Support\Addons\SelfcareSections;
 use App\Support\Currency;
 use App\Support\IsolatingTranslator;
@@ -91,6 +93,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CustomerTabs::class);
         $this->app->singleton(SelfcareSections::class);
         $this->app->singleton(DashboardCards::class);
+        $this->app->singleton(DashboardAttention::class);
+        $this->app->singleton(DashboardPanels::class);
         $this->app->singleton(CustomerColumns::class);
         $this->app->singleton(TaxSetups::class, fn (): TaxSetups => new TaxSetups([new NoTax, new SingleTax, new IndiaGst]));
         $this->app->bind(BillingSettings::class, fn (): BillingSettings => BillingSettings::current());

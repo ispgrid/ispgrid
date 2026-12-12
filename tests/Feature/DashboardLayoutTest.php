@@ -1,11 +1,16 @@
 <?php
 
+use App\Enums\DashboardLayout;
 use App\Enums\Permission;
 use App\Models\Account;
+use App\Models\AppSetting;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
-beforeEach(fn () => $this->travelTo(Carbon::parse('2026-10-10 12:00:00')));
+beforeEach(function () {
+    $this->travelTo(Carbon::parse('2026-10-10 12:00:00'));
+    AppSetting::put(DashboardLayout::SETTING, 'classic');
+});
 
 it('shows the attention row and the card groups', function () {
     turnInvoicingOn();

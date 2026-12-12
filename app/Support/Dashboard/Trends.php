@@ -58,6 +58,28 @@ final class Trends
     }
 
     /**
+     * One value per month for the $months months that end with this one (so far), oldest first.
+     *
+     * @param  EloquentBuilder<*>|QueryBuilder  $query
+     * @param  literal-string  $column
+     * @param  literal-string  $aggregate
+     * @return list<float>
+     */
+    public static function monthsToDate(EloquentBuilder|QueryBuilder $query, string $column, int $months, string $aggregate = 'COUNT(*)'): array
+    {
+        $until = now()->toImmutable()->startOfMonth()->addMonthNoOverflow();
+        $from = $until->subMonthsNoOverflow($months);
+        $rows = self::grouped($query, "DATE_FORMAT({$column}, '%Y-%m')", $column, $from, $until, $aggregate);
+
+        $values = [];
+        foreach (CarbonPeriod::create($from, '1 month', $until->subMonthNoOverflow()) as $month) {
+            $values[] = (float) ($rows[$month->format('Y-m')] ?? 0);
+        }
+
+        return $values;
+    }
+
+    /**
      * @param  list<float>  $values
      * @return list<float>
      */
