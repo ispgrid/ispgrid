@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DashboardLayout;
 use App\Jobs\SendOperatorAlert;
 use App\Models\Nas;
 use App\Models\NotificationProvider;
@@ -135,14 +136,17 @@ it('sends no alert when operator alerts are off or that alert is switched off', 
 ]);
 
 it('lists a NAS that is down on the dashboard and the NAS page until it is back', function () {
-    $this->actingAs(User::factory()->create());
+    $user = User::factory()->create();
+    $this->actingAs($user);
     $nas = Nas::factory()->create(['shortname' => 'tower9', 'nasname' => '10.9.0.9']);
     Nas::query()->whereKey($nas->id)->update(['down_since' => '2026-11-30 09:00:00']);
 
     Livewire::test('pages::dashboard')
         ->assertSee('NAS down')
         ->assertSee('tower9 (10.9.0.9)')
-        ->assertSee('Down since 30/11/2026 09:00 (2 days 3 hours)');
+        ->assertSee('Down 2 days 3 hours');
+    $user->forceFill(['dashboard_layout' => DashboardLayout::Classic->value])->save();
+    Livewire::test('pages::dashboard')->assertSee('Down since 30/11/2026 09:00 (2 days 3 hours)');
     Livewire::test('pages::network.routers')->assertSee('Down since 30/11/2026 09:00');
 });
 
