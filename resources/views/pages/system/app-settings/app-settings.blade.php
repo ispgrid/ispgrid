@@ -12,8 +12,9 @@
         {{-- Cards are paired by size; each pair is drawn at the same height. --}}
         <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <x-ui.card class="grid grid-cols-1 content-start gap-5">
-                <x-ui.heading>{{ __('Language') }}</x-ui.heading>
+                <x-ui.heading>{{ __('Language and dashboard') }}</x-ui.heading>
                 <x-ui.select wire:model="locale" :label="__('Panel language')" :options="$this->languages" :description="__('For the login page, the notice page and every staff member who has not chosen a language on their profile.')" />
+                <x-ui.select wire:model="dashboard_layout" :label="__('Dashboard layout')" :options="$this->dashboardLayouts" :description="__('For every staff member who has not chosen a layout under Appearance.')" />
             </x-ui.card>
 
             <x-ui.card class="grid grid-cols-1 content-start gap-5">

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DashboardLayout;
 use App\Enums\Permission;
 use App\Models\Account;
 use App\Models\AppSetting;
@@ -19,6 +20,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-10-20 12:00:00'));
+    AppSetting::put(DashboardLayout::SETTING, 'classic');
     $this->actingAs(User::factory()->create());
 });
 

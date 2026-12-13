@@ -1,12 +1,13 @@
 <?php
 
+use App\Enums\DashboardLayout;
 use App\Enums\Permission;
 use App\Models\Account;
 use App\Support\Usage;
 use Livewire\Livewire;
 
 it('shows the network per day for the last 5 days and the top 5 users', function () {
-    $this->actingAs(staffHolding(Permission::ViewCustomers));
+    $this->actingAs(staffHolding(Permission::ViewCustomers)->forceFill(['dashboard_layout' => DashboardLayout::Classic->value]));
     $asha = Account::factory()->create(['username' => 'asha']);
     $gigabyte = 1_073_741_824;
     usageDay('asha', now()->toDateString(), 3 * $gigabyte, $gigabyte);
@@ -33,7 +34,7 @@ it('shows the network per day for the last 5 days and the top 5 users', function
 });
 
 it('shows no usage cards to staff who do not see customers', function () {
-    $this->actingAs(staffHolding(Permission::ViewInvoices));
+    $this->actingAs(staffHolding(Permission::ViewInvoices)->forceFill(['dashboard_layout' => DashboardLayout::Classic->value]));
 
     Livewire::test('pages::dashboard')->assertDontSee(__('Top 5 users'))->assertDontSee(__('Data usage'));
 });

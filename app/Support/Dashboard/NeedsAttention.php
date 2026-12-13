@@ -7,7 +7,6 @@ use App\Enums\NotificationStatus;
 use App\Models\Account;
 use App\Models\AppSetting;
 use App\Models\Ip;
-use App\Models\IpRange;
 use App\Models\Nas;
 use App\Models\NotificationLog;
 use App\Models\Radacct;
@@ -18,7 +17,6 @@ use App\Support\NasWatch;
 use App\Support\Units;
 use App\Support\Usage;
 use Carbon\CarbonInterface;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +33,7 @@ final class NeedsAttention
     private const LOOPING_LOGINS = 10;
 
     /** Percent of a range's addresses given out from which it counts as almost full. */
-    private const FULL_PERCENT = 90;
+    public const FULL_PERCENT = 90;
 
     /** Hours after which the last backup counts as late (the backup runs daily). */
     private const BACKUP_LATE_HOURS = 26;
@@ -184,16 +182,10 @@ final class NeedsAttention
      */
     public function fullRanges(): array
     {
-        return array_values(IpRange::query()
-            ->withCount(['ips as given_out_count' => fn (Builder $query) => $query->whereIn('id', Ip::query()->givenOut()->select('id'))])
-            ->orderBy('name')
-            ->get()
-            ->map(fn (IpRange $range): array => [
-                'range' => $range->name.' ('.$range->network.')',
-                'used' => (int) $range->getAttribute('given_out_count'),
-                'total' => count($range->usableAddresses()),
-            ])
-            ->filter(fn (array $range): bool => $range['total'] > 0 && $range['used'] * 100 >= $range['total'] * self::FULL_PERCENT)
+        return array_values(collect(NetworkFigures::ranges())
+            ->filter(fn (array $range): bool => $range['used'] * 100 >= $range['total'] * self::FULL_PERCENT)
+            ->sortBy('range')
+            ->map(fn (array $range): array => ['range' => $range['range'], 'used' => $range['used'], 'total' => $range['total']])
             ->all());
     }
 

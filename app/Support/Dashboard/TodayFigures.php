@@ -23,7 +23,7 @@ final class TodayFigures
      * at 0 is neutral), an icon and, where the panel keeps history, a short trend with its caption. Cards come out in the
      * order each group shows them; Needs attention runs from the most urgent (expired, expiring, disabled).
      *
-     * @return list<array{label: string, value: int, href: ?string, group: string, tone: string, icon: string, trend: ?list<float>, caption: ?string}>
+     * @return list<array{key: string, label: string, value: int, href: ?string, group: string, tone: string, icon: string, trend: ?list<float>, caption: ?string}>
      */
     public static function cards(User $user): array
     {
@@ -42,38 +42,38 @@ final class TodayFigures
         $staticIp = $expiringWeek()->whereNotNull('ip_id')->count();
 
         return [
-            self::card(__('Expired in the last 7 days'), $expired, $link(['status' => $active, 'expired' => 7]), 'attention', self::warning($expired, 'red'), 'exclamation-triangle'),
-            self::card(__('Expiring within 7 days'), $expiring, $link(['status' => $active, 'expiring' => 1]), 'attention', self::warning($expiring, 'amber'), 'clock'),
-            self::card(__('Disabled'), $disabled, $link(['disabled' => 1]), 'attention', self::warning($disabled, 'red'), 'no-symbol'),
-            self::card(__('Total'), Account::query()->core()->count(), $link([]), 'customers', 'neutral', 'users'),
-            self::card(__('Online now'), Radacct::query()->open()->distinct()->count('username'),
+            self::card('expired', __('Expired in the last 7 days'), $expired, $link(['status' => $active, 'expired' => 7]), 'attention', self::warning($expired, 'red'), 'exclamation-triangle'),
+            self::card('expiring', __('Expiring within 7 days'), $expiring, $link(['status' => $active, 'expiring' => 1]), 'attention', self::warning($expiring, 'amber'), 'clock'),
+            self::card('disabled', __('Disabled'), $disabled, $link(['disabled' => 1]), 'attention', self::warning($disabled, 'red'), 'no-symbol'),
+            self::card('total', __('Total'), Account::query()->core()->count(), $link([]), 'customers', 'neutral', 'users'),
+            self::card('online', __('Online now'), Radacct::query()->open()->distinct()->count('username'),
                 $user->can('view-online-sessions') ? route('online.index') : null, 'customers', 'green', 'wifi',
                 Trends::perDay(DB::table(config('ispgrid.usage_database').'.usage_daily'), 'day', $week, 'COUNT(DISTINCT username)'), __('last 7 days')),
-            self::card(__('Active'), self::active()->count(), $link(['status' => $active]), 'customers', 'green', 'check-circle'),
-            self::card(__('Expiring today'), $expiringToday, $link(['status' => $active, 'expiring' => 'today']), 'renewals', self::warning($expiringToday, 'amber'), 'clock'),
-            self::card(__('Without a renewal'), $withoutRenewal, $link(['status' => $active, 'expiring' => 1, 'norenewal' => 1]), 'renewals', self::warning($withoutRenewal, 'amber'), 'arrow-path'),
-            self::card(__('Renewed today'), Account::query()->core()->whereExists(fn ($query) => $query->select(DB::raw(1))->from('recharges')
+            self::card('active', __('Active'), self::active()->count(), $link(['status' => $active]), 'customers', 'green', 'check-circle'),
+            self::card('expiring-today', __('Expiring today'), $expiringToday, $link(['status' => $active, 'expiring' => 'today']), 'renewals', self::warning($expiringToday, 'amber'), 'clock'),
+            self::card('without-renewal', __('Without a renewal'), $withoutRenewal, $link(['status' => $active, 'expiring' => 1, 'norenewal' => 1]), 'renewals', self::warning($withoutRenewal, 'amber'), 'arrow-path'),
+            self::card('renewed-today', __('Renewed today'), Account::query()->core()->whereExists(fn ($query) => $query->select(DB::raw(1))->from('recharges')
                 ->whereColumn('recharges.account_id', 'accounts.id')->where('recharges.created_at', '>=', now()->startOfDay())
                 ->whereNull('recharges.cancelled_at')->where('recharges.kind', '!=', RechargeKind::SwitchPlan->value))->count(),
                 $link(['renewed' => 1]), 'renewals', 'green', 'arrow-path',
                 Trends::perDay(Recharge::query()->counted()->whereHas('account', fn (Builder $account) => $account->core()), 'created_at', $week, 'COUNT(DISTINCT account_id)'), __('last 7 days')),
-            self::card(__('New today'), Account::query()->core()->where('created_at', '>=', now()->startOfDay())->count(),
+            self::card('new-today', __('New today'), Account::query()->core()->where('created_at', '>=', now()->startOfDay())->count(),
                 $link(['created' => 'today']), 'customers', 'neutral', 'user-plus'),
-            self::card(__('New this month'), Account::query()->core()->where('created_at', '>=', now()->startOfMonth())->count(),
+            self::card('new-month', __('New this month'), Account::query()->core()->where('created_at', '>=', now()->startOfMonth())->count(),
                 $link(['created' => 'month']), 'customers', 'green', 'user-plus',
                 Trends::perDay(Account::query()->core(), 'created_at', now()->startOfMonth()), __('per day')),
-            self::card(__('Static IP expiring within 7 days'), $staticIp, $link(['status' => $active, 'expiring' => 1, 'staticip' => 1]),
+            self::card('static-ip', __('Static IP expiring within 7 days'), $staticIp, $link(['status' => $active, 'expiring' => 1, 'staticip' => 1]),
                 'renewals', self::warning($staticIp, 'amber'), 'globe-alt'),
         ];
     }
 
     /**
      * @param  ?list<float>  $trend
-     * @return array{label: string, value: int, href: ?string, group: string, tone: string, icon: string, trend: ?list<float>, caption: ?string}
+     * @return array{key: string, label: string, value: int, href: ?string, group: string, tone: string, icon: string, trend: ?list<float>, caption: ?string}
      */
-    private static function card(string $label, int $value, ?string $href, string $group, string $tone, string $icon, ?array $trend = null, ?string $caption = null): array
+    private static function card(string $key, string $label, int $value, ?string $href, string $group, string $tone, string $icon, ?array $trend = null, ?string $caption = null): array
     {
-        return ['label' => $label, 'value' => $value, 'href' => $href, 'group' => $group, 'tone' => $tone, 'icon' => $icon, 'trend' => $trend, 'caption' => $caption];
+        return ['key' => $key, 'label' => $label, 'value' => $value, 'href' => $href, 'group' => $group, 'tone' => $tone, 'icon' => $icon, 'trend' => $trend, 'caption' => $caption];
     }
 
     /**
