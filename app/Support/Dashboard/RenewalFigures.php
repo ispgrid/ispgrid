@@ -9,6 +9,8 @@ use App\Models\Recharge;
 use App\Models\User;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 /**
  * What the renewals dashboard shows beyond the cards: who expires on each of the next 14 days (and how many of them
@@ -94,8 +96,8 @@ final class RenewalFigures
             return [];
         }
 
-        return self::active()->whereBetween('expiry', [now(), now()->endOfDay()])
-            ->with(['plan' => fn ($plan) => $plan->withTrashed(), 'waitingRenewal'])
+        return array_values(self::active()->whereBetween('expiry', [now(), now()->endOfDay()])
+            ->with(['plan' => fn (Relation $plan) => $plan->withoutGlobalScope(SoftDeletingScope::class), 'waitingRenewal'])
             ->orderBy('expiry')->orderBy('username')->limit(self::TODAY_ROWS)->get()
             ->map(fn (Account $account): array => [
                 'username' => $account->username,
@@ -104,7 +106,7 @@ final class RenewalFigures
                 'expires' => $account->expiry->format('H:i'),
                 'renewal' => $account->auto_renew || $account->waitingRenewal !== null,
                 'href' => route('customers.show', $account),
-            ])->values()->all();
+            ])->all());
     }
 
     /**

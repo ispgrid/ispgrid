@@ -18,7 +18,7 @@ final class DashboardAttention
     public const TONES = ['amber', 'red'];
 
     /**
-     * @var array<string, array{items: Closure(User): list<array<string, mixed>>, order: int}>
+     * @var array<string, array{items: Closure(User): mixed, order: int}> what an add-on returns is checked, not trusted
      */
     private array $sources = [];
 

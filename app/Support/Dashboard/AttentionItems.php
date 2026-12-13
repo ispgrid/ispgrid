@@ -41,7 +41,7 @@ final class AttentionItems
 
             $withoutRenewal = (int) ($figures['without-renewal']['value'] ?? 0);
             $items[] = self::item($key, (string) $figure['value'], $figure['label'],
-                $key === 'expiring' && $withoutRenewal > 0 ? __(':count without a renewal', ['count' => $withoutRenewal]) : null,
+                $key === 'expiring' ? self::withoutRenewal($withoutRenewal) : null,
                 $figure['href'], $figure['tone'], $figure['icon'] ?? 'exclamation-triangle', self::AREAS[$key] ?? (str_starts_with($key, 'addon-') ? 'addon' : 'customers'));
         }
 
@@ -100,6 +100,18 @@ final class AttentionItems
     private static function item(string $key, string $value, string $title, ?string $detail, ?string $href, string $tone, string $icon, string $area): array
     {
         return ['key' => $key, 'value' => $value, 'title' => $title, 'detail' => $detail, 'href' => $href, 'tone' => $tone, 'icon' => $icon, 'area' => $area];
+    }
+
+    /**
+     * The expiring card's detail: how many of them have no renewal waiting, or nothing when all have one.
+     */
+    private static function withoutRenewal(int $count): ?string
+    {
+        if ($count === 0) {
+            return null;
+        }
+
+        return __(':count without a renewal', ['count' => $count]);
     }
 
     /**

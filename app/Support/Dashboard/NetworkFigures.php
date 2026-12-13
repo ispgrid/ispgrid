@@ -34,7 +34,7 @@ final class NetworkFigures
         $href = $user->can('viewAny', Nas::class) ? route('routers.index') : null;
         $now = now();
 
-        return Nas::query()->get()
+        return array_values(Nas::query()->get()
             ->map(fn (Nas $nas): array => [
                 'id' => $nas->id,
                 'name' => NasWatch::name($nas),
@@ -45,7 +45,7 @@ final class NetworkFigures
                 'href' => $href,
             ])
             ->sortBy([['up', 'asc'], ['name', 'asc']])
-            ->values()->all();
+            ->values()->all());
     }
 
     /**
@@ -78,7 +78,7 @@ final class NetworkFigures
      */
     public static function ranges(): array
     {
-        return IpRange::query()
+        return array_values(IpRange::query()
             ->withCount(['ips as given_out_count' => fn (Builder $query) => $query->whereIn('id', Ip::query()->givenOut()->select('id'))])
             ->orderBy('name')->get()
             ->map(function (IpRange $range): array {
@@ -89,7 +89,7 @@ final class NetworkFigures
                     'percent' => $total === 0 ? 0 : (int) min(100, floor($used * 100 / $total))];
             })
             ->filter(fn (array $range): bool => $range['total'] > 0)
-            ->sortByDesc('percent')->values()->all();
+            ->sortByDesc('percent')->all());
     }
 
     /**
