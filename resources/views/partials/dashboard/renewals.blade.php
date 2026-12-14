@@ -27,7 +27,7 @@
         <x-ui.card class="lg:col-span-2">
             <x-ui.heading>{{ __('Expiring in the next 14 days') }}</x-ui.heading>
             @if ($busiest !== null && $busiest['total'] > 0)
-                <x-ui.text muted class="mt-1 text-sm">{{ __('Busiest day: :day, :count expire.', ['day' => $busiest['label'], 'count' => $busiest['total']]) }}</x-ui.text>
+                <x-ui.text muted class="mt-1 text-sm">{{ trans_choice('{1} Busiest day: :day, 1 expires.|[2,*] Busiest day: :day, :count expire.', $busiest['total'], ['day' => $busiest['label']]) }}</x-ui.text>
             @endif
             <div class="mt-4">@include('partials.dashboard.parts.forecast-bars', ['days' => 14])</div>
         </x-ui.card>
