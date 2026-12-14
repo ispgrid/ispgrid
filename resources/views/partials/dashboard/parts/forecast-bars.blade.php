@@ -18,7 +18,7 @@
                 <div class="relative flex h-full items-end gap-1 sm:gap-2">
                     @foreach ($forecastDays as $day)
                         <div class="flex h-full flex-1 flex-col justify-end" wire:key="forecast-{{ $day['day'] }}"
-                            title="{{ $day['label'] }}: {{ __(':count expire, :none without a renewal', ['count' => $day['total'], 'none' => $day['none']]) }}">
+                            title="{{ $day['label'] }}: {{ trans_choice('{0} nobody expires|{1} 1 expires, :none without a renewal|[2,*] :count expire, :none without a renewal', $day['total'], ['none' => $day['none']]) }}">
                             @if ($day['none'] > 0)
                                 <div @class(['rounded-t bg-amber-100 dark:bg-amber-950', 'mb-0.5' => $day['total'] > $day['none']]) style="height: {{ \App\Support\Dashboard\Chart::percent($day['none'], $scale['max']) }}%; {{ $hatch }}"></div>
                             @endif
@@ -38,7 +38,7 @@
         </div>
         <ul class="sr-only">
             @foreach ($forecastDays as $day)
-                <li>{{ $day['label'] }}: {{ __(':count expire, :none without a renewal', ['count' => $day['total'], 'none' => $day['none']]) }}</li>
+                <li>{{ $day['label'] }}: {{ trans_choice('{0} nobody expires|{1} 1 expires, :none without a renewal|[2,*] :count expire, :none without a renewal', $day['total'], ['none' => $day['none']]) }}</li>
             @endforeach
         </ul>
     @endif
