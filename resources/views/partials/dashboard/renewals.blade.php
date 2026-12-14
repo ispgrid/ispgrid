@@ -37,7 +37,7 @@
                 <x-ui.text muted class="mt-3">{{ __('No renewals in the last 6 months yet.') }}</x-ui.text>
             @else
                 <p class="mt-3 text-4xl font-semibold tabular-nums text-zinc-900 dark:text-white">{{ $latest['percent'] }}%</p>
-                <x-ui.text muted class="text-sm">{{ __('Of :count renewals in :month', ['month' => $latest['label'], 'count' => number_format($latest['renewals'])]) }}</x-ui.text>
+                <x-ui.text muted class="text-sm">{{ trans_choice('{1} Of 1 renewal in :month|[2,*] Of :count renewals in :month', $latest['renewals'], ['month' => $latest['label'], 'count' => number_format($latest['renewals'])]) }}</x-ui.text>
                 @if ($onTimeLine['lines'] !== [])
                     <svg viewBox="0 0 {{ \App\Support\Dashboard\Chart::WIDTH }} {{ \App\Support\Dashboard\Chart::HEIGHT }}" preserveAspectRatio="none" aria-hidden="true"
                         class="mt-4 h-16 w-full overflow-visible text-green-700 dark:text-signal rtl:-scale-x-100">

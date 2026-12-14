@@ -2127,7 +2127,7 @@
     ":count without a renewal": ":count بغیر تجدید کے",
     ":down of :count NAS down": ":count میں سے :down NAS بند",
     ":month, day :day of :days": ":month، :days میں سے دن :day",
-    "Of :count renewals in :month": ":month میں :count تجدیدوں میں سے",
+    "{1} Of 1 renewal in :month|[2,*] Of :count renewals in :month": "{1} :month میں 1 تجدید میں سے|[2,*] :month میں :count تجدیدوں میں سے",
     ":name for :for": ":name، :for سے",
     ":names and :count more": ":names اور :count مزید",
     ":percent% less than yesterday so far": "اب تک کل سے :percent% کم",

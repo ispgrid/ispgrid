@@ -2127,7 +2127,7 @@
     ":count without a renewal": ":count بلا تجديد",
     ":down of :count NAS down": ":down من :count أجهزة NAS متوقفة",
     ":month, day :day of :days": ":month، اليوم :day من :days",
-    "Of :count renewals in :month": "من :count تجديدًا في :month",
+    "{1} Of 1 renewal in :month|[2,*] Of :count renewals in :month": "{1} من تجديد واحد في :month|[2,*] من :count تجديدًا في :month",
     ":name for :for": ":name منذ :for",
     ":names and :count more": ":names و:count غيرها",
     ":percent% less than yesterday so far": "أقل من أمس بنسبة :percent% حتى الآن",
