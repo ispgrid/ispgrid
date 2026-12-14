@@ -2127,7 +2127,7 @@
     ":count without a renewal": ":count জনের রিনিউয়াল নেই",
     ":down of :count NAS down": ":count টির মধ্যে :down টি NAS বন্ধ",
     ":month, day :day of :days": ":month, :days দিনের মধ্যে দিন :day",
-    "Of :count renewals in :month": ":month মাসে :count টি রিনিউয়ালের মধ্যে",
+    "{1} Of 1 renewal in :month|[2,*] Of :count renewals in :month": "{1} :month মাসে 1 টি রিনিউয়ালের মধ্যে|[2,*] :month মাসে :count টি রিনিউয়ালের মধ্যে",
     ":name for :for": ":name, :for ধরে",
     ":names and :count more": ":names এবং আরও :count টি",
     ":percent% less than yesterday so far": "এখন পর্যন্ত গতকালের চেয়ে :percent% কম",

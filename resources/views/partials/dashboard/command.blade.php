@@ -1,5 +1,5 @@
 {{-- A, Command center: the state of the system, four headline figures, what needs attention beside the money, then
-     renewals, NAS and plans. --}}
+     renewals, NAS and plans, data usage. --}}
 @php
     $pick = fn (array $keys): ?string => collect($keys)->first(fn (string $key): bool => isset($this->figures[$key]));
     $headline = array_values(array_filter([
@@ -57,5 +57,6 @@
         @include('partials.dashboard.parts.top-plans')
     </div>
 
+    @include('partials.dashboard.parts.usage')
     @include('partials.dashboard.parts.refused-logins')
 </section>

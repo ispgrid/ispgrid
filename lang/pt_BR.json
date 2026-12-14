@@ -2127,7 +2127,7 @@
     ":count without a renewal": ":count sem renovação",
     ":down of :count NAS down": ":down de :count NAS fora do ar",
     ":month, day :day of :days": ":month, dia :day de :days",
-    "Of :count renewals in :month": "De :count renovações em :month",
+    "{1} Of 1 renewal in :month|[2,*] Of :count renewals in :month": "{1} De 1 renovação em :month|[2,*] De :count renovações em :month",
     ":name for :for": ":name há :for",
     ":names and :count more": ":names e mais :count",
     ":percent% less than yesterday so far": ":percent% a menos que ontem até agora",
